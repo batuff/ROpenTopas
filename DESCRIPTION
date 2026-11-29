@@ -1,0 +1,31 @@
+Package: ROpenTOPAS
+Type: Package
+Title: Manage OpenTOPAS Simulations, Scorers and Graphics
+Version: 0.2.0
+Authors@R: person("Andrea", "Attili", role = c("aut", "cre"),
+    email = "maintainer@example.org")
+Description: Create, read, edit, write and launch OpenTOPAS simulation inputs.
+    Discover scorer definitions, import and export supported scorer outputs,
+    retain metadata, and generate geometry views, spatial plots and spectra.
+    Provides consistent simulation and scorer objects while retaining existing
+    analysis functions. The maintainer email is a placeholder to be replaced
+    before distribution.
+License: file LICENSE
+Encoding: UTF-8
+Depends: R (>= 4.1.0)
+Imports:
+    data.table (>= 1.14.0),
+    graphics,
+    grDevices,
+    stats,
+    tools,
+    utils
+Suggests:
+    ggplot2 (>= 3.4.0),
+    scales,
+    plotly,
+    htmlwidgets,
+    reticulate
+NeedsCompilation: no
+Config/ROpenTOPAS/OpenTOPAS-Version: 4.3.1
+Config/ROpenTOPAS/OpenTOPAS-Ref: refs/tags/v4.3.1

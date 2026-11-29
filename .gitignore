@@ -1,0 +1,9 @@
+opentopas_demo/
+*.tar.gz
+*.Rcheck/
+.Rproj.user
+.Rhistory
+.RData
+.httr-oauth
+.DS_Store
+.quarto

@@ -1,0 +1,24 @@
+# ROpenTOPAS API organization
+
+The primary interface has three families. Objects connect the families without
+conflating declarations with generated results.
+
+| Family | Input/output boundary | Main object | Functions |
+| --- | --- | --- | --- |
+| Simulations | TOPAS parameter files and includes | topas_simulation | create/read/write/run_topas_simulation, get/set_topas_parameter |
+| Scorers | Declarations extracted from simulations and supported output files | topas_scorer | get_topas_scorer(s), read/write_topas_scorer |
+| Graphics | Existing objects; no simulation execution | Native plotly/ggplot | plot_topas_simulation, plot_topas_scorer, plot S3 methods |
+
+A topas_simulation inherits topas_input and keeps the existing inventory fields.
+A topas_scorer always has name, quantity, kind, definition, data and metadata.
+A definition-only scorer has data = NULL. get_topas_scorer(..., read = TRUE)
+loads output explicitly. A topas_run records a launch plan or completed process,
+including executable, arguments, working directory, input/log paths and status.
+
+Create and edit return fresh simulation objects. Writers require explicit
+overwrite permission. Graphics return native objects. Legacy interfaces remain
+available for detailed raw tables, meshes and spectrum analyses.
+
+See README.md for the support matrix and the current normalization/format limits.
+The Python implementation will reproduce this organization and the same units,
+weighting, metadata and declaration/data distinctions.

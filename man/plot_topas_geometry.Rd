@@ -1,0 +1,65 @@
+\name{plot_topas_geometry}
+\alias{plot_topas_geometry}
+\encoding{UTF-8}
+\title{Build an Interactive 3D View from a Parsed TOPAS Input}
+\description{Build an Interactive 3D View from a Parsed TOPAS Input}
+\usage{
+plot_topas_geometry(sim, components = NULL, coordinate_unit = "mm",
+    opacity = 0.2, show_world = FALSE, respect_invisible = FALSE,
+    show_sources = TRUE, background = "black",
+    colour_by = c("material", "component"), resolution = 40L,
+    overrides = NULL)
+}
+\arguments{
+\item{sim}{Output of read_topas_input().}
+\item{components}{Optional component names to draw. Ancestor placements
+  are still evaluated even when the ancestors are not selected for drawing.}
+\item{coordinate_unit}{Length unit for the scene: nm, um, mm, cm or m.}
+\item{opacity}{Surface opacity, from 0 to 1.}
+\item{show_world}{Draw World when its shape is explicitly reconstructible.}
+\item{respect_invisible}{Respect Ge/Component/Invisible. Default FALSE so
+  the input geometry can be inspected independently of TOPAS display flags.}
+\item{show_sources}{Draw labelled source-component origin markers.
+  These are reference-frame origins, not sampled particle positions or rays.}
+\item{background}{Scene and page background colour.}
+\item{colour_by}{Either "material" or "component".}
+\item{resolution}{Number of azimuthal subdivisions for curved surfaces.}
+\item{overrides}{Optional named list of parameter overrides for this view.
+  Numeric parameters require list(value = ..., unit = ...), for example
+  list("Ge/Gantry/RotY" = list(value = 30, unit = "deg")).
+  String and logical parameters can be supplied directly. Does not modify sim.
+}
+}
+\value{
+A list with plot (plotly widget), components (summary data.table),
+  sources (source-frame markers), issues, assumptions, meshes (local and
+  World coordinates plus triangle indices), and transforms (4x4 matrices).
+}
+\details{
+Supported meshes: TsBox, full-azimuth TsCylinder (solid or hollow),
+full-angle TsSphere (solid or hollow), G4Orb, full G4Ellipsoid and Group.
+Group has a transform but no surface. Curved shapes are triangulated.
+Angularly clipped shapes and clipped ellipsoids are reported as unsupported.
+
+Placement uses actual Parent values, recursively composed to World. TOPAS's
+frame matrix is F = Rz %*% Ry %*% Rx; local-to-parent is t(F) p + T.
+Missing translations/rotations use zero. Missing RMin uses zero; missing
+angular extents use the full solid. Every used default is listed in
+assumptions. Required dimensions are never guessed.
+
+Unresolved arithmetic or time-feature parameters are skipped with a reason,
+unless explicitly overridden. This is a static envelope viewer, not a
+Geant4 geometry engine, overlap checker or particle-transport simulation.
+It does not reconstruct daughter structures generated internally by an
+extension, DICOM anatomy, scorer grids, CAD data, fields or PHSP particles.
+Mesh triangles are not clipped/subtracted against daughter volumes.
+}
+\examples{
+\dontrun{
+sim <- read_topas_input("Main.txt")
+view <- plot_topas_geometry(sim)
+view$plot
+view$issues
+htmlwidgets::saveWidget(view$plot, "geometry.html", selfcontained = TRUE)
+}
+}

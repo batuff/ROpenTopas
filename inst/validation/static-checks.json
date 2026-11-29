@@ -1,0 +1,28 @@
+{
+  "date": "2026-11-29",
+  "package": "ROpenTOPAS",
+  "version": "0.2.0",
+  "public_functions": 33,
+  "public_lookup_vectors": 1,
+  "static_checks": {
+    "r_delimiters_and_quoted_strings": "passed (lexical check only)",
+    "r_files_lexically_checked": 15,
+    "original_module_code_preservation": "passed with two documented package-only removals",
+    "preserved_modules": [
+      "topas_input_functions.R",
+      "phsp_functions.R",
+      "topas_binned_csv_functions.R",
+      "topas_geometry_functions.R"
+    ],
+    "exports_and_help_pages": "passed",
+    "s3_registration_and_data_table_import": "passed",
+    "api_families": "simulations, scorers, graphics",
+    "standard_example_suite_layout": "passed; nine actual distribution inputs and optional standard outputs",
+    "uploaded_case_validation_removal": "passed",
+    "requested_names": "passed"
+  },
+  "r_runtime_tests": "not run; R/Rscript unavailable",
+  "r_cmd_check": "not run; R/Rscript unavailable",
+  "upstream_source_verification": "not completed; code access unavailable",
+  "simulation_validation": "not run; standard-example output integration remains pending"
+}

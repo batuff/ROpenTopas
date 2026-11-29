@@ -1,0 +1,33 @@
+[
+  {
+    "original": "topas_input_functions.R",
+    "original_sha256": "7b46549076928d0fb5fb18e6af3df6d579a093987dd44ee506ec321a8a38fc74",
+    "package_files": [
+      "R/simulation-input.R"
+    ]
+  },
+  {
+    "original": "phsp_functions.R",
+    "original_sha256": "9002c6261564add5b05d9ff85f7d148716abd252430b7736c705853b78ec85c3",
+    "package_files": [
+      "R/scorer-phsp.R",
+      "R/graphics-spectra.R",
+      "R/scorer-particles.R",
+      "R/simulation-coordinates.R"
+    ]
+  },
+  {
+    "original": "topas_binned_csv_functions.R",
+    "original_sha256": "0741d94ca2dd0369d3efbc554bd1b749510f1f4b2f43b1a37681841241d19d58",
+    "package_files": [
+      "R/scorer-csv.R"
+    ]
+  },
+  {
+    "original": "topas_geometry_functions.R",
+    "original_sha256": "d302a7edd1cda25d878f8720b29b8fc4cbf6bbf37b5d21aa757efa5f154b1f34",
+    "package_files": [
+      "R/graphics-geometry.R"
+    ]
+  }
+]

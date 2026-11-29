@@ -1,0 +1,10 @@
+{
+  "repository": "https://github.com/OpenTOPAS/OpenTOPAS",
+  "target_version": "4.3.1",
+  "target_ref": "refs/tags/v4.3.1",
+  "resolved_commit": null,
+  "version_checked_on": "2026-11-29",
+  "source_review_completed": false,
+  "simulation_validation_completed": false,
+  "r_runtime_checks_completed": false
+}
