@@ -1,13 +1,3 @@
-#' Plot a TOPAS Simulation in Three Dimensions
-#' @param simulation A topas_simulation or legacy topas_input object.
-#' @param ... Options passed to plot_topas_geometry().
-#' @return A plotly widget. Use plot_topas_geometry() for the full mesh/issues result.
-#' @export
-plot_topas_simulation <- function(simulation, ...) {
-  simulation <- .topas_as_simulation(simulation)
-  plot_topas_geometry(simulation, ...)$plot
-}
-
 #' Plot a TOPAS Simulation Object
 #' @param x A topas_simulation.
 #' @param ... Arguments for plot_topas_simulation().

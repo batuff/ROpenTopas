@@ -1,14 +1,15 @@
 # ROpenTOPAS
 
 Functions are organized into **simulations**, **scorers**, and **graphical output**.
-The primary API uses `topas_simulation` and `topas_scorer` objects. Existing helper
-functions remain available. The later Python package will be named `POpenTOPAS`.
+The API uses `topas_simulation` and `topas_scorer` objects. Superseded input,
+scorer and geometry entry points have been removed. The later Python package
+will be named `POpenTOPAS`.
 
 ## Install
 
 ```r
 install.packages("data.table")
-install.packages("ROpenTOPAS_0.2.0.tar.gz", repos = NULL, type = "source")
+install.packages("ROpenTOPAS_0.3.0.tar.gz", repos = NULL, type = "source")
 library(ROpenTOPAS)
 ```
 
@@ -26,12 +27,11 @@ no compiled code. OpenTOPAS is needed only to launch transport, not to inspect f
 | Write effective declarations | `write_topas_simulation()` | Input file path |
 | Launch OpenTOPAS or preview the launch | `run_topas_simulation()` | `topas_run` |
 
-A simulation inherits the original `topas_input` inventory. Its `parameters`,
+A simulation has class `topas_simulation`. Its `parameters`,
 `definitions`, `includes`, `files`, `entities` and `metadata` retain provenance.
 Arithmetic, time features and unknown compiled defaults remain explicit rather
-than being guessed. The new reader defaults to resolving includes relative to
+than being guessed. The reader defaults to resolving includes relative to
 its recorded working directory; `include_base = "file"` is available explicitly.
-The legacy reader keeps its original default.
 
 ```r
 examples_dir <- "/path/to/OpenTOPAS/examples"
@@ -105,8 +105,8 @@ Every scorer has the same fields:
 | `data` | Imported data.table, or NULL while only the definition is known |
 | `metadata` | Format, source paths, layout and available units/provenance |
 
-The simulation's existing `scorers` inventory table remains available for
-compatibility. Use `get_topas_scorers()` to obtain the canonical scorer objects.
+The simulation's `scorers` inventory table contains parameter declarations.
+Use `get_topas_scorers()` to obtain scorer objects.
 Definitions do not imply that results have already been generated.
 
 ```r
@@ -128,7 +128,7 @@ definition <- get_topas_scorer(sim, "DoseAtPhantom")
 `layout` independently selects wide/long Cartesian data, avoiding confusion
 between file format and table representation. Reader options such as units,
 rotations, filters, `member`, `clean_names` and `nrows` go through `...` to the
-original low-level readers.
+internal format readers. These options are documented under `?read_topas_scorer`.
 
 | Format | Read | Write |
 | --- | --- | --- |
@@ -171,9 +171,11 @@ histogram containers and generated run suffixes need dedicated handling later.
 ```
 
 Plots return the native `ggplot` or plotly object so themes/layers can be added.
-The original `plot_topas_geometry()` still returns mesh, transform and issue
-information; `particle_spectra()` and `compare_particle_spectra()` still return
-their full analysis lists.
+Use `view <- plot_topas_simulation(sim, details = TRUE)` to inspect the full
+reconstruction: `view$plot`, `view$meshes`, `view$transforms`, `view$issues`,
+`view$assumptions`, `view$components` and `view$sources`.
+`particle_spectra()` and `compare_particle_spectra()` return their full analysis
+lists, including histograms and totals as well as plots.
 
 Spatial plots use component-local coordinates. A 3D auto-slice identifies its
 central index. Profiles, time/energy selections and spatially resolved spectra
@@ -182,19 +184,26 @@ silently summed or averaged. Binned energy plots show the selected report's
 values without implicit energy-width normalization. PHSP spectra retain the
 existing statistical-weight and linear-bin-width definitions.
 
-## Compatibility with the original functions
+## Migration from 0.2.0
 
-| Original helper | Primary interface |
+| Removed helper | Replacement |
 | --- | --- |
 | `read_topas_input()` | `read_topas_simulation()` |
 | `topas_get()` | `get_topas_parameter()` |
 | `read_topas_phsp()`, `read_topas_binned_csv()` | `read_topas_scorer()`; raw table is now `scorer$data` |
-| `plot_topas_geometry()` | `plot_topas_simulation()` / `plot(sim)` |
-| `particle_spectra()` | `plot_topas_scorer()` / `plot(scorer)` for direct display |
+| `plot_topas_geometry()` | `plot_topas_simulation(sim, details = TRUE)` for the full result; omit `details` for the plot |
+| `print.topas_input()` | `print(sim)` dispatches to `print.topas_simulation()` |
+| `topas_input_self_test()`, `topas_geometry_self_test()` | Standard-example checks in `tools/check.R` and `tests/default-examples.R` |
 
-The old helpers retain their existing interfaces. Particle/PDG utilities and
-`make_world_to_ct()` remain available, but the latter is still specific to its
-original fixed patient arrangement. General coordinate transforms are future work.
+The removed names have no exported compatibility aliases. Re-read old
+`topas_input` objects with `read_topas_simulation()` to obtain the current class.
+The CSV and PHSP parsing algorithms remain internal to `read_topas_scorer()`.
+
+Distinct utilities remain available: `particle_spectra()`,
+`compare_particle_spectra()`, `add_A()`, `pdg_to_name()`, `pdg_to_particle`,
+`topas_wide()`, `topas_parameter_dictionary()`, `topas_input_references()` and
+`make_world_to_ct()`. The coordinate helper is still specific to its original
+fixed patient arrangement. General coordinate transforms are future work.
 
 ## Validation: standard examples only
 

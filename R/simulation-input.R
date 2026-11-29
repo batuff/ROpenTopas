@@ -5,9 +5,9 @@
 #'
 #' @param file Main TOPAS parameter file.
 #' @param include_base Resolve relative includes against the containing file
-#'   ("file", default) or working_directory. Choose the convention used by
+#'   ("file") or working_directory (default). Choose the convention used by
 #'   your installation and directory layout; there is no fallback search.
-#' @param working_directory Base for include_base = "working_directory".
+#' @param working_directory Simulation working directory; defaults to the main file's directory.
 #' @param defaults_files Optional ordinary TOPAS parameter files containing
 #'   defaults for your installation. These are lower priority than the main
 #'   file's include graph. No version-dependent defaults are invented.
@@ -42,7 +42,7 @@
 #' continuation lines are appended to the preceding statement; a terminal
 #' backslash is also accepted as a continuation marker.
 #'
-#' @return A topas_input list of data.tables: parameters, definitions, includes,
+#' @return A topas_simulation list of data.tables: parameters, definitions, includes,
 #'   files, dependencies, links, entities, issues, dictionary, lines, geometries,
 #'   materials, elements, isotopes, sources, physics, scorers, time_features,
 #'   variance_reduction, graphics, chemistry, controls, and other. metadata is
@@ -51,17 +51,18 @@
 #'
 #' @examples
 #' \dontrun{
-#' sim <- read_topas_input("Main.txt")
+#' sim <- read_topas_simulation("Main.txt")
 #' sim$geometries
 #' sim$issues
-#' topas_get(sim, "So/Beam/NumberOfHistoriesInRun")
+#' get_topas_parameter(sim, "So/Beam/NumberOfHistoriesInRun")
 #' topas_wide(sim$geometries)
 #' saveRDS(sim, "simulation.rds")
 #' }
 #' @export
-read_topas_input <- function(file, include_base = c("file", "working_directory"),
-    working_directory = getwd(), defaults_files = NULL, strict = TRUE,
-    resolve_aliases = TRUE, keep_lines = TRUE) {
+read_topas_simulation <- function(file, working_directory = dirname(file),
+    include_base = c("working_directory", "file"), defaults_files = NULL,
+    strict = TRUE, resolve_aliases = TRUE, keep_lines = TRUE) {
+  working_directory <- .topas_directory(working_directory)
   if (!requireNamespace("data.table", quietly = TRUE)) stop("Install data.table.")
   include_base <- match.arg(include_base)
   canonical <- function(p) normalizePath(path.expand(p), winslash = "/", mustWork = FALSE)
@@ -458,51 +459,17 @@ read_topas_input <- function(file, include_base = c("file", "working_directory")
     complete_runtime_configuration = FALSE,
     evaluation = "Literals and simple aliases only; arithmetic and runtime values remain symbolic.",
     validation = "Not a replacement for the TOPAS parser, object-chain checks or runtime validation.")
-  class(answer) <- c("topas_input", "list")
+  class(answer) <- c("topas_simulation", "list")
+  answer$metadata$object_type <- "simulation"
   if (strict && any(issue_table$severity == "error"))
     stop("Input issues detected. Read with strict = FALSE to inspect them:\n",
          paste(unique(issue_table[severity == "error", message]), collapse = "\n"))
   answer
 }
 
-#' Summarize a Parsed TOPAS Input
-#' @param x A topas_input object.
-#' @param ... Unused.
-#' @return Invisibly x.
-#' @method print topas_input
-#' @export
-print.topas_input <- function(x, ...) {
-  cat("TOPAS input:", x$metadata$main_file, "\n")
-  cat(nrow(x$files), "files;", nrow(x$parameters), "effective parameter keys;",
-      nrow(x$issues), "issues\n")
-  print(x$parameters[, .(parameters = .N,
-    unresolved = sum(!status %in% c("literal", "alias"))), by = category])
-  invisible(x)
-}
-
-#' Retrieve a Parameter from a TOPAS Input Inventory
-#' @param simulation Output of read_topas_input().
-#' @param name Case-insensitive parameter name, without type prefix.
-#' @param raw Return the verbatim right-hand side instead of a typed value.
-#' @param default Value returned if the parameter is absent. If omitted,
-#'   an absent parameter is an error. Unresolved typed values always error.
-#' @return The typed value, raw string, or supplied absent-parameter default.
-#' @export
-topas_get <- function(simulation, name, raw = FALSE, default) {
-  requested_key <- tolower(name)
-  rows <- simulation$parameters[key == requested_key]
-  if (!nrow(rows)) {
-    if (!missing(default)) return(default)
-    stop("Parameter not declared: ", name)
-  }
-  if (raw) return(rows$raw_value[1L])
-  if (!rows$status[1L] %in% c("literal", "alias"))
-    stop("Unresolved parameter: ", name, " [", rows$status[1L], "]. ", rows$detail[1L])
-  rows$value[[1L]]
-}
 
 #' Make a Wide Display Table for TOPAS Entities
-#' @param parameters A category data.table from read_topas_input().
+#' @param parameters A category data.table from read_topas_simulation().
 #' @param values "display" for typed text with units, or "raw" for expressions.
 #' @return One row per category/prefix/entity, with properties as columns.
 #'   This is a display table; use the master list column for typed values.
@@ -586,105 +553,6 @@ topas_parameter_dictionary <- function() {
   out
 }
 
-#' Run Regression Checks for the TOPAS Input Reader
-#'
-#' Creates temporary synthetic input files and tests inheritance, vectors,
-#' aliases, unit conversion, conflicts, dynamics, cycles and source tracking.
-#' These checks do not launch TOPAS or validate installed physics modules.
-#' @param verbose Print a success message.
-#' @return Invisibly TRUE when all checks pass; otherwise an error.
-#' @export
-topas_input_self_test <- function(verbose = TRUE) {
-  directory <- tempfile("topas_input_test_")
-  dir.create(directory)
-  on.exit(unlink(directory, recursive = TRUE), add = TRUE)
-  put <- function(name, lines) writeLines(lines, file.path(directory, name))
-  put("base.txt", c(
-    's:Ge/MyBox/Type = "TsBox"',
-    's:Ge/MyBox/Parent = "World"',
-    's:Ge/MyBox/Material = "Air"',
-    'd:Ge/MyBox/HLX = 2.5 m',
-    'd:Ge/MyBox/HLY = 2.0 m',
-    'd:Ge/MyBox/HLZ = 1.0 m',
-    'd:Ge/MyBox/TransX = 2.0 m',
-    'd:Ge/MyBox/RotY = 0 deg'))
-  put("source file.txt", c(
-    's:So/Beam/Type = "Beam"',
-    's:So/Beam/Component = "MyBox"',
-    'i:So/Beam/NumberOfHistoriesInRun = 100',
-    's:So/Beam/BeamParticle = "proton"',
-    'd:So/Beam/BeamEnergy = 100 MeV'))
-  put("main.txt", c(
-    'i:Ts/NumberOfThreads = 4',
-    'Ge/MyBox/HLX = 30 cm # parent definition overrides an included value',
-    'includeFile = base.txt "source file.txt"',
-    'd:AliasLength = Ge/MyBox/HLX mm',
-    'i:ForwardAlias = ForwardValue',
-    'i:ForwardValue = 12',
-    'dv:VectorLength = 3 1 2 3 cm',
-    'bv:Flags = 3 "True" "False" "1"',
-    'sv:Labels = 2 "First" "Second"',
-    'sv:Ph/Default/Modules = 2 "g4decay" "g4h-elastic_HP"',
-    's:Sc/Dose/Quantity = "DoseToWater"',
-    's:Sc/Dose/Component = "MyBox"',
-    's:Tf/Motion/Function = "Step"',
-    'dv:Tf/Motion/Times = 2 1 2 s',
-    'dv:Tf/Motion/Values = 2 0 10 mm',
-    'd:Ge/MyBox/TransZ = Tf/Motion/Value mm',
-    'd:Expression = Ge/MyBox/HLX + 1 cm',
-    'dc:ChangeableLength = 1 mm',
-    's:CaseSensitiveValue = "G4_WATER"',
-    's:HashString = "a#b" # real comment',
-    'iv:MultiLine = 3 1',
-    ' 2 3'))
-  sim <- read_topas_input(file.path(directory, "main.txt"))
-  stopifnot(
-    "key" %in% names(sim$parameters),
-    "key" %in% names(sim$definitions),
-    identical(topas_get(sim, "Ts/NumberOfThreads"), 4L),
-    identical(topas_get(sim, "ge/mybox/hlx"), 30),
-    isTRUE(all.equal(topas_get(sim, "AliasLength"), 300)),
-    identical(topas_get(sim, "forwardalias"), 12L),
-    identical(topas_get(sim, "VectorLength"), c(1,2,3)),
-    identical(topas_get(sim, "Flags"), c(TRUE,FALSE,TRUE)),
-    identical(topas_get(sim, "Labels"), c("First","Second")),
-    identical(topas_get(sim, "MultiLine"), 1:3),
-    identical(topas_get(sim, "CaseSensitiveValue"), "G4_WATER"),
-    identical(topas_get(sim, "HashString"), "a#b"),
-    identical(sim$parameters[key == "ge/mybox/transz", status], "dynamic"),
-    identical(sim$parameters[key == "expression", status], "expression"),
-    identical(sim$parameters[key == "changeablelength", changeable], TRUE),
-    nrow(sim$includes) == 2L,
-    sum(sim$definitions$key == "ge/mybox/hlx") == 2L,
-    nrow(sim$links[relation == "Parent"]) == 1L,
-    nrow(topas_wide(sim$geometries)) == 1L)
-  put("a.txt", 'i:Conflict = 1')
-  put("b.txt", 'i:Conflict = 2')
-  put("conflict.txt", 'includeFile = a.txt b.txt')
-  bad <- read_topas_input(file.path(directory,"conflict.txt"), strict = FALSE)
-  stopifnot(identical(bad$parameters[key == "conflict", status], "ambiguous"))
-  put("reverse.txt", 'includeFile = b.txt a.txt')
-  reversed <- read_topas_input(file.path(directory,"reverse.txt"), strict = FALSE)
-  stopifnot(identical(reversed$parameters[key == "conflict", status], "ambiguous"))
-  put("override.txt", c('includeFile = a.txt b.txt', 'i:Conflict = 3'))
-  fixed <- read_topas_input(file.path(directory,"override.txt"))
-  stopifnot(identical(topas_get(fixed,"Conflict"),3L))
-  put("duplicate.txt", c('i:Duplicate = 1', 'i:DUPLICATE = 2'))
-  dup <- read_topas_input(file.path(directory,"duplicate.txt"), strict = FALSE)
-  stopifnot(any(dup$issues$code == "duplicate_in_file"))
-  put("cycle_a.txt", c('includeFile = cycle_b.txt', 'i:A = 1'))
-  put("cycle_b.txt", c('includeFile = cycle_a.txt', 'i:B = 2'))
-  cycle <- read_topas_input(file.path(directory,"cycle_a.txt"), strict = FALSE)
-  stopifnot(any(cycle$issues$code == "include_cycle"))
-  put("defaults.txt", c('i:Ts/Seed = 42', 'i:DefaultOnly = 9'))
-  put("with_defaults.txt", 'Ts/Seed = 7')
-  with_defaults <- read_topas_input(file.path(directory,"with_defaults.txt"),
-    defaults_files = file.path(directory,"defaults.txt"))
-  stopifnot(identical(topas_get(with_defaults,"Ts/Seed"),7L),
-            identical(topas_get(with_defaults,"DefaultOnly"),9L))
-  if (verbose) message("TOPAS input reader regression checks passed.")
-  invisible(TRUE)
-}
 
 #' Documentation Used to Design the Input Inventory
 #' @return A data.table of official documentation and example URLs.

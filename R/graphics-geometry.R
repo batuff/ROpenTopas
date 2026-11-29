@@ -1,6 +1,6 @@
 #' Build an Interactive 3D View from a Parsed TOPAS Input
 #'
-#' @param sim Output of read_topas_input().
+#' @param simulation A topas_simulation object.
 #' @param components Optional component names to draw. Ancestor placements
 #'   are still evaluated even when the ancestors are not selected for drawing.
 #' @param coordinate_unit Length unit for the scene: nm, um, mm, cm or m.
@@ -17,6 +17,8 @@
 #'   Numeric parameters require list(value = ..., unit = ...), for example
 #'   list("Ge/Gantry/RotY" = list(value = 30, unit = "deg")).
 #'   String and logical parameters can be supplied directly. Does not modify sim.
+#'
+#' @param details Return the full geometry reconstruction instead of only its plot.
 #'
 #' @details
 #' Supported meshes: TsBox, full-azimuth TsCylinder (solid or hollow),
@@ -37,24 +39,27 @@
 #' extension, DICOM anatomy, scorer grids, CAD data, fields or PHSP particles.
 #' Mesh triangles are not clipped/subtracted against daughter volumes.
 #'
-#' @return A list with plot (plotly widget), components (summary data.table),
+#' @return A plotly widget by default. With details = TRUE, a list with
+#'   plot (plotly widget), components (summary data.table),
 #'   sources (source-frame markers), issues, assumptions, meshes (local and
 #'   World coordinates plus triangle indices), and transforms (4x4 matrices).
 #'
 #' @examples
 #' \dontrun{
-#' sim <- read_topas_input("Main.txt")
-#' view <- plot_topas_geometry(sim)
+#' sim <- read_topas_simulation("Main.txt")
+#' view <- plot_topas_simulation(sim, details = TRUE)
 #' view$plot
 #' view$issues
 #' htmlwidgets::saveWidget(view$plot, "geometry.html", selfcontained = TRUE)
 #' }
 #' @export
-plot_topas_geometry <- function(sim, components = NULL, coordinate_unit = "mm",
+plot_topas_simulation <- function(simulation, components = NULL, coordinate_unit = "mm",
     opacity = 0.2, show_world = FALSE, respect_invisible = FALSE,
     show_sources = TRUE, background = "black",
     colour_by = c("material", "component"), resolution = 40L,
-    overrides = NULL) {
+    overrides = NULL, details = FALSE) {
+  sim <- .topas_as_simulation(simulation)
+  .topas_flag(details, "details")
   required_packages <- c("data.table", "plotly")
   installed <- vapply(required_packages, requireNamespace, logical(1), quietly = TRUE)
   if (!all(installed)) stop("Install: ", paste(required_packages[!installed], collapse = ", "))
@@ -377,61 +382,7 @@ plot_topas_geometry <- function(sim, components = NULL, coordinate_unit = "mm",
   plot <- plotly::config(plot,displaylogo=FALSE)
   if (nrow(issues)) warning(nrow(issues)," geometry/source items could not be reconstructed; inspect view$issues.")
   if (!length(meshes) && !nrow(sources)) warning("No renderable geometry or source markers.")
-  list(plot=plot,components=summary,sources=sources,issues=issues,assumptions=assumptions,
+  view <- list(plot=plot,components=summary,sources=sources,issues=issues,assumptions=assumptions,
        meshes=meshes,transforms=transforms,coordinate_unit=coordinate_unit)
-}
-
-#' Check Geometry Reconstruction on a Small Synthetic Input
-#' @return Invisibly TRUE if placements, mesh indices and a cylinder volume
-#'   agree with known values. Requires the optional plotly package.
-#' @export
-topas_geometry_self_test <- function() {
-  file <- tempfile(fileext=".txt")
-  on.exit(unlink(file),add=TRUE)
-  writeLines(c(
-    's:Ge/Assembly/Type = "Group"',
-    's:Ge/Assembly/Parent = "World"',
-    'd:Ge/Assembly/TransX = 10 mm',
-    'd:Ge/Assembly/RotZ = 90 deg',
-    's:Ge/Box/Type = "TsBox"',
-    's:Ge/Box/Parent = "Assembly"',
-    's:Ge/Box/Material = "G4_WATER"',
-    'd:Ge/Box/HLX = 1 mm',
-    'd:Ge/Box/HLY = 2 mm',
-    'd:Ge/Box/HLZ = 3 mm',
-    'd:Ge/Box/TransX = 2 mm',
-    's:Ge/Tube/Type = "TsCylinder"',
-    's:Ge/Tube/Parent = "World"',
-    's:Ge/Tube/Material = "G4_WATER"',
-    'd:Ge/Tube/RMax = 2 mm',
-    'd:Ge/Tube/RMin = 1 mm',
-    'd:Ge/Tube/HL = 3 mm',
-    's:Ge/Ball/Type = "TsSphere"',
-    's:Ge/Ball/Parent = "World"',
-    's:Ge/Ball/Material = "G4_WATER"',
-    'd:Ge/Ball/RMax = 1 mm',
-    's:So/Beam/Type = "Beam"',
-    's:So/Beam/Component = "Box"'),file)
-  view <- plot_topas_geometry(read_topas_input(file),resolution=40)
-  stopifnot(nrow(view$issues)==0L,
-    isTRUE(all.equal(unname(view$transforms$Box[1:3,4]),c(10,-2,0),tolerance=1e-10)),
-    max(abs(colMeans(view$meshes$Box$vertices)-c(10,-2,0))) < 1e-10,
-    max(abs(as.numeric(unlist(view$sources[1,c("x","y","z"),with=FALSE],use.names=FALSE))-c(10,-2,0))) < 1e-10)
-  for (mesh in view$meshes) {
-    f <- mesh$faces
-    stopifnot(all(f >= 1L),all(f <= nrow(mesh$vertices)),ncol(f)==3L)
-    edges <- rbind(f[,c(1,2)],f[,c(2,3)],f[,c(3,1)])
-    edge_keys <- apply(edges,1,function(x) paste(sort(x),collapse=":"))
-    stopifnot(all(table(edge_keys)==2L))
-  }
-  mesh <- view$meshes$Tube
-  a <- mesh$vertices[mesh$faces[,1],,drop=FALSE]
-  b <- mesh$vertices[mesh$faces[,2],,drop=FALSE]
-  c <- mesh$vertices[mesh$faces[,3],,drop=FALSE]
-  cross <- cbind(b[,2]*c[,3]-b[,3]*c[,2],b[,3]*c[,1]-b[,1]*c[,3],b[,1]*c[,2]-b[,2]*c[,1])
-  volume <- abs(sum(rowSums(a*cross))/6)
-  expected <- pi*(2^2-1^2)*6
-  stopifnot(abs(volume/expected-1)<0.01)
-  message("Geometry reconstruction checks passed.")
-  invisible(TRUE)
+  if (details) view else view$plot
 }

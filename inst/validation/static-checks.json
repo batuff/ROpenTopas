@@ -1,28 +1,34 @@
 {
   "date": "2026-11-29",
   "package": "ROpenTOPAS",
-  "version": "0.2.0",
-  "public_functions": 33,
+  "version": "0.3.0",
+  "baseline": "uploaded ROpenTopas-master.zip, commit f277baba931b1488feb63a66ad09e0f69db10618",
+  "public_functions": 25,
   "public_lookup_vectors": 1,
+  "removed_public_functions": [
+    "read_topas_input",
+    "print.topas_input",
+    "topas_get",
+    "read_topas_phsp",
+    "read_topas_binned_csv",
+    "plot_topas_geometry",
+    "topas_input_self_test",
+    "topas_geometry_self_test"
+  ],
   "static_checks": {
-    "r_delimiters_and_quoted_strings": "passed (lexical check only)",
-    "r_files_lexically_checked": 15,
-    "original_module_code_preservation": "passed with two documented package-only removals",
-    "preserved_modules": [
-      "topas_input_functions.R",
-      "phsp_functions.R",
-      "topas_binned_csv_functions.R",
-      "topas_geometry_functions.R"
-    ],
-    "exports_and_help_pages": "passed",
-    "s3_registration_and_data_table_import": "passed",
-    "api_families": "simulations, scorers, graphics",
-    "standard_example_suite_layout": "passed; nine actual distribution inputs and optional standard outputs",
-    "uploaded_case_validation_removal": "passed",
-    "requested_names": "passed"
+    "r_delimiters_and_quoted_strings": "passed; lexical only",
+    "r_files_lexically_checked": 16,
+    "exported_definitions_and_help": "passed; all 26 remaining exports documented",
+    "obsolete_code_references_and_help_removal": "passed",
+    "s3_registration_and_usage_markup": "passed; five registered methods",
+    "rd_usage_line_widths": "passed; no usage line exceeds 90 characters",
+    "csv_phsp_and_simulation_parser_cores": "unchanged except entry-point names and simulation class metadata",
+    "parameter_lookup_and_geometry_cores": "unchanged; consolidated into current public entry points",
+    "distinct_utilities_and_manual_edits": "passed; particle/spectrum/coordinate code, license and project exclusions preserved",
+    "scorer_plotting_scope_fix": "retained",
+    "validation_sources": "nine standard-distribution inputs; optional standard-generated output only"
   },
   "r_runtime_tests": "not run; R/Rscript unavailable",
   "r_cmd_check": "not run; R/Rscript unavailable",
-  "upstream_source_verification": "not completed; code access unavailable",
-  "simulation_validation": "not run; standard-example output integration remains pending"
+  "simulation_validation": "not run; requires local standard OpenTOPAS examples and optional generated outputs"
 }

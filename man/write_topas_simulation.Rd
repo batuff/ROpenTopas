@@ -7,7 +7,7 @@
 write_topas_simulation(simulation, file, overwrite = FALSE)
 }
 \arguments{
-\item{simulation}{A topas_simulation or legacy topas_input object.}
+\item{simulation}{A topas_simulation object.}
 \item{file}{Destination text file; its parent directory must exist.}
 \item{overwrite}{Explicitly allow replacement of an existing file.}
 }

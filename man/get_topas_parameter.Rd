@@ -7,7 +7,7 @@
 get_topas_parameter(simulation, name, raw = FALSE, default)
 }
 \arguments{
-\item{simulation}{A topas_simulation or legacy topas_input object.}
+\item{simulation}{A topas_simulation object.}
 \item{name}{Parameter name without type prefix; matching ignores case.}
 \item{raw}{Return the raw expression instead of a resolved value.}
 \item{default}{Value used if absent; omitted means an error.}

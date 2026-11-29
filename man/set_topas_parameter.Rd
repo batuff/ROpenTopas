@@ -7,7 +7,7 @@
 set_topas_parameter(simulation, name, value = NULL, type = NULL, unit = NULL, raw = NULL)
 }
 \arguments{
-\item{simulation}{A topas_simulation or legacy topas_input object.}
+\item{simulation}{A topas_simulation object.}
 \item{name}{Parameter name without a type prefix.}
 \item{value}{New literal value; omitted when supplying raw.}
 \item{type}{TOPAS type code; for an existing parameter, defaults to its known type.}

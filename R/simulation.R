@@ -30,8 +30,7 @@
 }
 
 .topas_as_simulation <- function(x) {
-  if (!inherits(x, "topas_input")) stop("Expected a topas_simulation object.", call. = FALSE)
-  class(x) <- unique(c("topas_simulation", class(x)))
+  if (!inherits(x, "topas_simulation")) stop("Expected a topas_simulation object.", call. = FALSE)
   x$metadata$object_type <- "simulation"
   x
 }
@@ -142,7 +141,7 @@
   file <- tempfile(fileext = ".txt")
   on.exit(unlink(file), add = TRUE)
   writeLines(lines, file, useBytes = TRUE)
-  x <- read_topas_input(file, include_base = "working_directory",
+  x <- read_topas_simulation(file, include_base = "working_directory",
                         working_directory = directory, strict = strict)
   original <- normalizePath(file, winslash = "/", mustWork = TRUE)
   for (table in names(x)) {
@@ -158,21 +157,6 @@
   .topas_as_simulation(x)
 }
 
-#' Read a TOPAS Simulation
-#'
-#' Parse a parameter file and its include graph into a topas_simulation object.
-#' @param file Main TOPAS input file.
-#' @param working_directory Simulation working directory; defaults to the main file's directory.
-#' @param include_base Resolve includes against the working directory or each containing file.
-#' @param ... Other arguments passed to read_topas_input().
-#' @return A topas_simulation inheriting from topas_input, with the original inventory fields.
-#' @export
-read_topas_simulation <- function(file, working_directory = dirname(file),
-                                  include_base = c("working_directory", "file"), ...) {
-  directory <- .topas_directory(working_directory)
-  .topas_as_simulation(read_topas_input(file, include_base = match.arg(include_base),
-    working_directory = directory, ...))
-}
 
 #' Create a TOPAS Simulation
 #'
@@ -189,7 +173,7 @@ read_topas_simulation <- function(file, working_directory = dirname(file),
 #' @export
 create_topas_simulation <- function(parameters, working_directory = getwd(), strict = TRUE) {
   .topas_flag(strict, "strict")
-  if (inherits(parameters, "topas_input")) {
+  if (inherits(parameters, "topas_simulation")) {
     if (missing(working_directory)) working_directory <- parameters$metadata$working_directory
     lines <- .topas_flat_lines(parameters)
   } else if (is.data.frame(parameters)) {
@@ -197,7 +181,7 @@ create_topas_simulation <- function(parameters, working_directory = getwd(), str
     if (!nrow(parameters) || !all(needed %in% names(parameters))) stop("Use a nonempty parameters table returned by a simulation reader.")
     shell <- list(parameters = data.table::as.data.table(parameters),
       metadata = list(complete_file_inventory = TRUE, input_errors_detected = FALSE))
-    class(shell) <- c("topas_simulation", "topas_input", "list")
+    class(shell) <- c("topas_simulation", "list")
     lines <- .topas_flat_lines(shell)
   } else {
     if (!is.list(parameters) || !length(parameters) || is.null(names(parameters)) ||
@@ -216,7 +200,7 @@ create_topas_simulation <- function(parameters, working_directory = getwd(), str
 }
 
 #' Get a TOPAS Simulation Parameter
-#' @param simulation A topas_simulation or legacy topas_input object.
+#' @param simulation A topas_simulation object.
 #' @param name Parameter name without type prefix; matching ignores case.
 #' @param raw Return the raw expression instead of a resolved value.
 #' @param default Value used if absent; omitted means an error.
@@ -225,12 +209,20 @@ create_topas_simulation <- function(parameters, working_directory = getwd(), str
 get_topas_parameter <- function(simulation, name, raw = FALSE, default) {
   simulation <- .topas_as_simulation(simulation)
   name <- .topas_parameter_name(name)
-  if (missing(default)) topas_get(simulation, name, raw = raw) else
-    topas_get(simulation, name, raw = raw, default = default)
+  requested_key <- tolower(name)
+  rows <- simulation$parameters[key == requested_key]
+  if (!nrow(rows)) {
+    if (!missing(default)) return(default)
+    stop("Parameter not declared: ", name)
+  }
+  if (raw) return(rows$raw_value[1L])
+  if (!rows$status[1L] %in% c("literal", "alias"))
+    stop("Unresolved parameter: ", name, " [", rows$status[1L], "]. ", rows$detail[1L])
+  rows$value[[1L]]
 }
 
 #' Set a TOPAS Simulation Parameter
-#' @param simulation A topas_simulation or legacy topas_input object.
+#' @param simulation A topas_simulation object.
 #' @param name Parameter name without a type prefix.
 #' @param value New literal value; omitted when supplying raw.
 #' @param type TOPAS type code; for an existing parameter, defaults to its known type.
@@ -260,7 +252,7 @@ set_topas_parameter <- function(simulation, name, value = NULL, type = NULL, uni
 }
 
 #' Write a TOPAS Simulation Input
-#' @param simulation A topas_simulation or legacy topas_input object.
+#' @param simulation A topas_simulation object.
 #' @param file Destination text file; its parent directory must exist.
 #' @param overwrite Explicitly allow replacement of an existing file.
 #' @return Invisibly the absolute output path.
@@ -278,7 +270,7 @@ write_topas_simulation <- function(simulation, file, overwrite = FALSE) {
 }
 
 #' Run an OpenTOPAS Simulation
-#' @param simulation A topas_simulation or legacy topas_input object.
+#' @param simulation A topas_simulation object.
 #' @param executable OpenTOPAS executable path or command name.
 #' @param working_directory Run directory; defaults to the object's recorded directory.
 #' @param input_file Optional generated input path; default is a unique file in the run directory.
@@ -327,15 +319,19 @@ run_topas_simulation <- function(simulation, executable = "topas", working_direc
 
 #' Print a TOPAS Simulation
 #' @param x A topas_simulation object.
-#' @param ... Passed to the legacy inventory printer.
+#' @param ... Unused.
 #' @return Invisibly x.
 #' @method print topas_simulation
 #' @export
 print.topas_simulation <- function(x, ...) {
-  display <- x
-  if (is.null(display$metadata$main_file) || is.na(display$metadata$main_file))
-    display$metadata$main_file <- "<memory>"
-  print.topas_input(display, ...)
+  x <- .topas_as_simulation(x)
+  main_file <- x$metadata$main_file
+  if (is.null(main_file) || is.na(main_file)) main_file <- "<memory>"
+  cat("TOPAS simulation:", main_file, "\n")
+  cat(nrow(x$files), "files;", nrow(x$parameters), "effective parameter keys;",
+      nrow(x$issues), "issues\n")
+  print(x$parameters[, .(parameters = .N,
+    unresolved = sum(!status %in% c("literal", "alias"))), by = category])
   invisible(x)
 }
 

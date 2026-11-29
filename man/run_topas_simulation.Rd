@@ -8,7 +8,7 @@ run_topas_simulation(simulation, executable = "topas", working_directory = NULL,
                                  input_file = NULL, dry_run = FALSE, overwrite = FALSE)
 }
 \arguments{
-\item{simulation}{A topas_simulation or legacy topas_input object.}
+\item{simulation}{A topas_simulation object.}
 \item{executable}{OpenTOPAS executable path or command name.}
 \item{working_directory}{Run directory; defaults to the object's recorded directory.}
 \item{input_file}{Optional generated input path; default is a unique file in the run directory.}

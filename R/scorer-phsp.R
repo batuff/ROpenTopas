@@ -42,23 +42,8 @@
 #' Use saveRDS()/readRDS() to preserve the table and its attributes.
 #' Exporting with fwrite() does not preserve the header attributes.
 #'
-#' @examples
-#' \dontrun{
-#' particles <- read_topas_phsp("particles")
-#' particles <- read_topas_phsp("particles.phsp", clean_names = TRUE)
-#' particles <- read_topas_phsp("particles", nrows = 10000)
-#'
-#' # Display the complete header:
-#' cat(attr(particles, "topas_header"), sep = "\n")
-#'
-#' # Inspect the column-name mapping:
-#' attr(particles, "topas_columns")
-#'
-#' # Preserve the data and header attributes:
-#' saveRDS(particles, "particles.rds")
-#' }
-#' @export
-read_topas_phsp <- function(file, clean_names = FALSE,
+#' @noRd
+.topas_read_phsp_ascii <- function(file, clean_names = FALSE,
                             nrows = Inf, show_progress = TRUE) {
   
   # Accept a basename, .phsp file, or .header file.

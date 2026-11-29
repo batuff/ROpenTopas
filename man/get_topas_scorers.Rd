@@ -7,7 +7,7 @@
 get_topas_scorers(simulation, names = NULL, read = FALSE, directory = NULL, ...)
 }
 \arguments{
-\item{simulation}{A topas_simulation or legacy topas_input object.}
+\item{simulation}{A topas_simulation object.}
 \item{names}{Optional scorer names; matching is case-insensitive.}
 \item{read}{Load existing output data as well as the definitions.}
 \item{directory}{Directory used for relative OutputFile paths; defaults to the simulation directory.}

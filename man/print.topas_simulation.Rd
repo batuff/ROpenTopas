@@ -8,7 +8,7 @@
 }
 \arguments{
 \item{x}{A topas_simulation object.}
-\item{\dots}{Passed to the legacy inventory printer.}
+\item{\dots}{Unused.}
 }
 \value{
 Invisibly x.

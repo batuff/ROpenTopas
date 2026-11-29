@@ -40,8 +40,10 @@
     # example family. This mode is explicit; there is no fallback path search.
     source_checksums <- tools::md5sum(files[i])
     sim <- read_topas_simulation(files[i], include_base = "file", strict = TRUE)
-    stopifnot(inherits(sim, "topas_simulation"), inherits(sim, "topas_input"), nrow(sim$parameters) > 0L,
+    stopifnot(inherits(sim, "topas_simulation"), nrow(sim$parameters) > 0L,
               isTRUE(sim$metadata$complete_file_inventory), all(sim$includes$exists))
+    stopifnot(!inherits(sim, "topas_input"),
+              any(grepl("TOPAS simulation:", capture.output(print(sim)), fixed = TRUE)))
     get_value <- function(name, raw = FALSE) get_topas_parameter(sim, name, raw = raw)
     declared_scorers <- get_topas_scorers(sim)
     stopifnot(all(vapply(declared_scorers, inherits, logical(1), what = "topas_scorer")))
@@ -102,9 +104,10 @@
       plan <- run_topas_simulation(copied, input_file = plan_file, dry_run = TRUE)
       stopifnot(inherits(plan, "topas_run"), isTRUE(plan$dry_run), !file.exists(plan_file))
       if (requireNamespace("plotly", quietly = TRUE)) {
-        view <- plot_topas_geometry(sim, components = "Phantom", show_sources = FALSE)
+        view <- plot_topas_simulation(sim, components = "Phantom", show_sources = FALSE, details = TRUE)
         stopifnot("Phantom" %in% names(view$meshes), nrow(view$issues) == 0L)
-        stopifnot(nrow(view$meshes$Phantom$vertices) == 8L)
+        stopifnot(nrow(view$meshes$Phantom$vertices) == 8L,
+                  inherits(view$plot, "plotly"), is.list(view$transforms))
         stopifnot(inherits(plot(sim, components = "Phantom", show_sources = FALSE), "plotly"))
       } else message("SKIP: DepthDose geometry check requires plotly.")
     } else if (cases[i] == "Scoring/EnergyDivisions.txt") {
@@ -141,6 +144,23 @@
                               check.attributes = FALSE, tolerance = 1e-10)))
     dose_long <- read_topas_scorer(file.path(output_dir, "DoseAtPhantom.csv"), layout = "long")
     write_topas_scorer(dose_long, file.path(scratch, "DepthDose-long-roundtrip.csv"))
+    # Check each report through both internal format paths. The wide path's
+    # bin metadata has a selected column, which must not mask local variables.
+    prepare_plot <- getFromNamespace(".topas_scorer_plot_data", "ROpenTOPAS")
+    stopifnot(is.logical(attr(dose$data, "topas_bin_map")$selected))
+    for (statistic in unique(attr(dose$data, "topas_column_map")$report)) {
+      wide_plot <- prepare_plot(dose, statistic)
+      long_plot <- prepare_plot(dose_long, statistic)
+      columns <- c("voxel_id", "extra_id", "value")
+      wide_values <- as.data.frame(wide_plot$data)[, columns, drop = FALSE]
+      long_values <- as.data.frame(long_plot$data)[, columns, drop = FALSE]
+      wide_values <- wide_values[order(wide_values$voxel_id, wide_values$extra_id), ]
+      long_values <- long_values[order(long_values$voxel_id, long_values$extra_id), ]
+      stopifnot(identical(wide_plot$report, statistic),
+                identical(long_plot$report, statistic),
+                isTRUE(all.equal(wide_values, long_values,
+                                 check.attributes = FALSE, tolerance = 1e-10)))
+    }
     phsp <- read_topas_scorer(file.path(output_dir, "ASCIIOutput.header"))
     phsp_paths <- write_topas_scorer(phsp, file.path(scratch, "WriteASCII-roundtrip"))
     phsp_again <- read_topas_scorer(phsp_paths[["header"]])

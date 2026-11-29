@@ -12,12 +12,15 @@ Resolved full commit: not available in this workspace.
 
 ## Implemented scope
 
-The primary API wraps the original algorithms in consistent simulation and
-scorer objects. Simulation operations include creation, reading, typed editing,
+The API uses consistent simulation and scorer objects. Simulation operations
+include creation, reading, typed editing,
 normalized writing and explicit synchronous process execution. Scorer operations
 separate declarations from loaded data and support Cartesian CSV, ASCII PHSP and
-RDS caches. Plot methods return native plotly or ggplot objects. The original
-public helpers remain available and their executable implementations are preserved.
+RDS caches. Plot methods return native plotly or ggplot objects. Version 0.3.0
+removes eight superseded public functions. Reading, parameter lookup, printing
+and geometry rendering use the canonical API directly; CSV/PHSP codecs remain
+internal. Distinct analysis and coordinate utilities remain public. Geometry
+meshes, transforms and issues are available with details = TRUE.
 
 Simulation writing is normalized, not a lossless include-graph editor. Inherited
 expressions and missing type/changeability history are rejected. Scorer writers
@@ -48,8 +51,8 @@ case files or surrogate output fixtures are bundled.
 
 * Lexical delimiter/string checks of R code; this is not an R parser.
 * Package exports, registered S3 methods and installed documentation checks.
-* Executable-token comparison of the reorganized legacy code with the supplied
-  functions, allowing the earlier documented package-only adjustments.
+* Comparison against the uploaded master to verify unchanged algorithms in the
+  internal CSV/PHSP readers, transferred parameter getter and geometry renderer.
 * Validation scope and removal checks, plus archive/file checksum integrity.
 
 ## Checks pending

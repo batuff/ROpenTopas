@@ -1,3 +1,15 @@
+# ROpenTOPAS 0.3.0
+
+* Remove eight superseded public functions and their help pages: read_topas_input,
+  topas_get, print.topas_input, read_topas_phsp, read_topas_binned_csv,
+  plot_topas_geometry, topas_input_self_test and topas_geometry_self_test.
+* Use a single simulation class and implement reading, parameter lookup,
+  printing and geometry plotting directly through the canonical API.
+* Retain CSV/PHSP codecs internally; document their options on read_topas_scorer.
+* Add details = TRUE to plot_topas_simulation for meshes, transforms and issues.
+* Keep distinct spectrum, particle, coordinate and table-inspection utilities.
+* Preserve the scorer plotting lookup fix and standard-example-only checks.
+
 # ROpenTOPAS 0.2.0
 
 * Organize the primary API into simulations, scorers and graphical output.

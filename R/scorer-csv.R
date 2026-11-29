@@ -77,16 +77,8 @@
 #'   The corresponding fields are also omitted from topas_bin_map.
 #'   Access them with attr(result, "energy_unit"), for example.
 #'
-#' @examples
-#' \dontrun{
-#' x <- read_topas_binned_csv("neutron_spectrum.zip")
-#' attr(x, "topas_bin_map")
-#' attr(x, "energy_unit")
-#' attr(x, "energy_meaning")
-#' y <- read_topas_binned_csv("dose.csv", RotY = 30, TransZ = 100)
-#' }
-#' @export
-read_topas_binned_csv <- function(
+#' @noRd
+.topas_read_binned_csv <- function(
     file, member = NULL, format = c("wide", "long"),
     TransX = 0, TransY = 0, TransZ = 0,
     RotX = 0, RotY = 0, RotZ = 0,

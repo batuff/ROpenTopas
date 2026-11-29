@@ -7,7 +7,7 @@
 topas_wide(parameters, values = c("display", "raw"))
 }
 \arguments{
-\item{parameters}{A category data.table from read_topas_input().}
+\item{parameters}{A category data.table from read_topas_simulation().}
 \item{values}{"display" for typed text with units, or "raw" for expressions.}
 }
 \value{
