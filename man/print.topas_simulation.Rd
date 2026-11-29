@@ -4,7 +4,7 @@
 \title{Print a TOPAS Simulation}
 \description{Print a TOPAS Simulation}
 \usage{
-print.topas_simulation(x, ...)
+\method{print}{topas_simulation}(x, ...)
 }
 \arguments{
 \item{x}{A topas_simulation object.}

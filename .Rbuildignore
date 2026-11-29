@@ -1,2 +1,5 @@
 ^.*\.Rproj$
 ^\.Rproj\.user$
+^API\.md$
+^ROADMAP\.md$
+^opentopas_demo$

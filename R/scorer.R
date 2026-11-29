@@ -321,6 +321,7 @@ write_topas_scorer <- function(scorer, file, format = c("auto", "binned_csv", "p
 #' @param x A topas_scorer object.
 #' @param ... Unused.
 #' @return Invisibly x.
+#' @method print topas_scorer
 #' @export
 print.topas_scorer <- function(x, ...) {
   cat("TOPAS scorer:", x$name, "\nQuantity:", x$quantity, "\nKind:", x$kind, "\n")

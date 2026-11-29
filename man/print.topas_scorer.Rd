@@ -4,7 +4,7 @@
 \title{Print a TOPAS Scorer}
 \description{Print a TOPAS Scorer}
 \usage{
-print.topas_scorer(x, ...)
+\method{print}{topas_scorer}(x, ...)
 }
 \arguments{
 \item{x}{A topas_scorer object.}

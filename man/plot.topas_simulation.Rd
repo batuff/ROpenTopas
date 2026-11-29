@@ -4,7 +4,7 @@
 \title{Plot a TOPAS Simulation Object}
 \description{Plot a TOPAS Simulation Object}
 \usage{
-plot.topas_simulation(x, ...)
+\method{plot}{topas_simulation}(x, ...)
 }
 \arguments{
 \item{x}{A topas_simulation.}

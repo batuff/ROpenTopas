@@ -4,7 +4,7 @@
 \title{Plot a TOPAS Scorer Object}
 \description{Plot a TOPAS Scorer Object}
 \usage{
-plot.topas_scorer(x, ...)
+\method{plot}{topas_scorer}(x, ...)
 }
 \arguments{
 \item{x}{A topas_scorer with loaded data.}

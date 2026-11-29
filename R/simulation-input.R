@@ -469,6 +469,7 @@ read_topas_input <- function(file, include_base = c("file", "working_directory")
 #' @param x A topas_input object.
 #' @param ... Unused.
 #' @return Invisibly x.
+#' @method print topas_input
 #' @export
 print.topas_input <- function(x, ...) {
   cat("TOPAS input:", x$metadata$main_file, "\n")

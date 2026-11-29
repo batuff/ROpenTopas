@@ -4,7 +4,7 @@
 \title{Summarize a Parsed TOPAS Input}
 \description{Summarize a Parsed TOPAS Input}
 \usage{
-print.topas_input(x, ...)
+\method{print}{topas_input}(x, ...)
 }
 \arguments{
 \item{x}{A topas_input object.}

@@ -329,6 +329,7 @@ run_topas_simulation <- function(simulation, executable = "topas", working_direc
 #' @param x A topas_simulation object.
 #' @param ... Passed to the legacy inventory printer.
 #' @return Invisibly x.
+#' @method print topas_simulation
 #' @export
 print.topas_simulation <- function(x, ...) {
   display <- x
@@ -342,6 +343,7 @@ print.topas_simulation <- function(x, ...) {
 #' @param x A topas_run object.
 #' @param ... Unused.
 #' @return Invisibly x.
+#' @method print topas_run
 #' @export
 print.topas_run <- function(x, ...) {
   cat(if (x$dry_run) "OpenTOPAS launch plan\n" else "OpenTOPAS run\n")

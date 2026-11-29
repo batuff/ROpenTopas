@@ -6,7 +6,7 @@
 combining voxels or reported statistical quantities.}
 \usage{
 plot_topas_scorer(scorer, type = c("auto", "profile", "slice", "spectrum"),
-                              report = NULL, axis = NULL, at = list(), log_energy = FALSE, ...)
+  report = NULL, axis = NULL, at = list(), log_energy = FALSE, ...)
 }
 \arguments{
 \item{scorer}{A topas_scorer with loaded data.}

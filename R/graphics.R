@@ -12,6 +12,7 @@ plot_topas_simulation <- function(simulation, ...) {
 #' @param x A topas_simulation.
 #' @param ... Arguments for plot_topas_simulation().
 #' @return A plotly widget.
+#' @method plot topas_simulation
 #' @export
 plot.topas_simulation <- function(x, ...) plot_topas_simulation(x, ...)
 
@@ -37,7 +38,8 @@ plot.topas_simulation <- function(x, ...) plot_topas_simulation(x, ...)
     pieces <- lapply(seq_len(nrow(selected)), function(i) {
       piece <- data.table::copy(d[, coordinates, with = FALSE])
       data.table::set(piece, j = "value", value = d[[selected$column[i]]])
-      bin <- bins[match(selected$extra_id[i], bins$extra_id)]
+      bin_row <- match(selected$extra_id[i], bins$extra_id)
+      bin <- bins[bin_row]
       for (field in names(bin)) data.table::set(piece, j = field, value = rep(bin[[field]], nrow(piece)))
       piece
     })
@@ -91,7 +93,7 @@ plot.topas_simulation <- function(x, ...) plot_topas_simulation(x, ...)
 #'   overflow bins have no finite energy centre and are omitted from spectra.
 #' @export
 plot_topas_scorer <- function(scorer, type = c("auto", "profile", "slice", "spectrum"),
-                              report = NULL, axis = NULL, at = list(), log_energy = FALSE, ...) {
+  report = NULL, axis = NULL, at = list(), log_energy = FALSE, ...) {
   if (!inherits(scorer, "topas_scorer") || is.null(scorer$data)) stop("Load scorer data before plotting.")
   type <- match.arg(type)
   .topas_flag(log_energy, "log_energy")
@@ -201,5 +203,6 @@ plot_topas_scorer <- function(scorer, type = c("auto", "profile", "slice", "spec
 #' @param x A topas_scorer with loaded data.
 #' @param ... Arguments for plot_topas_scorer().
 #' @return A ggplot.
+#' @method plot topas_scorer
 #' @export
 plot.topas_scorer <- function(x, ...) plot_topas_scorer(x, ...)
