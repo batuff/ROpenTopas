@@ -23,3 +23,20 @@ Runs synchronously and keeps separate stdout and stderr logs. The R
   working directory is restored after execution. Nonzero exit status produces
   a warning and remains available in the returned object. Dry runs need no executable.
 }
+\seealso{
+\link{ROpenTOPAS-tutorials}; \link{read_topas_simulation}, \link{get_topas_parameter}.
+  See \code{vignette("simulation-workflows", package = "ROpenTOPAS")} for a worked tutorial.
+}
+\examples{
+\dontrun{
+examples_dir <- Sys.getenv("OPENTOPAS_EXAMPLES_DIR")
+sim <- read_topas_simulation(
+  file.path(examples_dir, "Scoring", "DepthDose.txt"), include_base = "file"
+)
+plan <- run_topas_simulation(sim, executable = "/path/to/topas", dry_run = TRUE)
+print(plan)
+plan$files
+# Explicit transport after configuring the simulator environment:
+# run <- run_topas_simulation(sim, executable = "/path/to/topas")
+}
+}

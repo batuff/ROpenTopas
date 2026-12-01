@@ -93,25 +93,19 @@ different species share a name.
 The input is not modified. No normalization to original irradiation
 histories, scoring area, fluence, or dose is performed.
 }
+\seealso{
+\link{ROpenTOPAS-tutorials}; \link{read_topas_scorer}, \link{plot_topas_scorer}.
+  See \code{vignette("phase-space-analysis", package = "ROpenTOPAS")} for a worked tutorial.
+}
 \examples{
 \dontrun{
-result <- particle_spectra(
-  particles,
-  separate_energy = TRUE,
-  breaks = "auto",
-  min_particles = 100
-)
-
-print(result$plot)
+output_dir <- Sys.getenv("OPENTOPAS_OUTPUT_DIR")
+ps <- read_topas_scorer(file.path(output_dir, "ASCIIOutput.header"))
+ps <- add_topas_particle_names(ps)
+result <- particle_spectra(ps$data, log_bins = TRUE, max_bins = 100)
+result$plot
+head(result$spectra)
 result$totals
-result$binning
-result$spectra
-
-# Include zero-energy records using linear bins.
-result <- particle_spectra(
-  particles,
-  log_bins = FALSE,
-  separate_energy = TRUE
-)
+# For cleaned header names, pass energy_col, particle_col and weight_col explicitly.
 }
 }

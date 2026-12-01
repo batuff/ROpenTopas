@@ -13,3 +13,16 @@
 \value{
 A plotly widget.
 }
+\seealso{
+\link{ROpenTOPAS-tutorials}; \link{plot_topas_simulation}, \link{read_topas_scorer}.
+  See \code{vignette("scorers-and-geometry", package = "ROpenTOPAS")} for a worked tutorial.
+}
+\examples{
+\dontrun{
+examples_dir <- Sys.getenv("OPENTOPAS_EXAMPLES_DIR")
+sim <- read_topas_simulation(
+  file.path(examples_dir, "Scoring", "DepthDose.txt"), include_base = "file"
+)
+plot(sim, components = "Phantom", show_sources = FALSE)
+}
+}

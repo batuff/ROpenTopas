@@ -70,7 +70,7 @@ Unbounded bins have infinite bounds and NA midpoints. Unbinned axes
 have NA bounds. No-incident bins have NA energy bounds.
 
 Local voxel centres are relative to the centre of the Cartesian grid.
-For a placement, F = Rz %*% Ry %*% Rx and p_parent = t(F) p_local + T.
+For a placement, F = Rz \%*\% Ry \%*\% Rx and p_parent = t(F) p_local + T.
 Parent placements are applied outward. This does not read parameter
 files, resolve time features, or infer geometry-specific grid offsets.
 
@@ -107,4 +107,19 @@ text in topas_header; they are not parsed into separate numeric fields.
 
 Use saveRDS()/readRDS() to preserve the table and its attributes.
 Exporting with fwrite() does not preserve the header attributes.
+}
+\seealso{
+\link{ROpenTOPAS-tutorials}; \link{plot_topas_simulation}, \link{read_topas_scorer}.
+  See \code{vignette("scorers-and-geometry", package = "ROpenTOPAS")} for a worked tutorial.
+}
+\examples{
+\dontrun{
+output_dir <- Sys.getenv("OPENTOPAS_OUTPUT_DIR")
+dose <- read_topas_scorer(file.path(output_dir, "DoseAtPhantom.csv"))
+ps <- read_topas_scorer(file.path(output_dir, "ASCIIOutput.header"),
+                        clean_names = TRUE)
+attr(ps$data, "topas_columns")
+dose_long <- read_topas_scorer(file.path(output_dir, "DoseAtPhantom.csv"),
+                               layout = "long")
+}
 }

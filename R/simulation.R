@@ -170,6 +170,18 @@
 #' @details Numeric doubles infer u, integers infer i, logicals infer b, and strings
 #'   infer s. Supplying unit infers d; vectors infer the corresponding v type.
 #'   Set type explicitly when required. Raw expressions are never executed as R.
+#' @seealso \link{ROpenTOPAS-tutorials}; \link{read_topas_simulation}, \link{get_topas_parameter}.
+#'   See \code{vignette("simulation-workflows", package = "ROpenTOPAS")} for a worked tutorial.
+#' @examples
+#' \dontrun{
+#' examples_dir <- Sys.getenv("OPENTOPAS_EXAMPLES_DIR")
+#' sim <- read_topas_simulation(
+#'   file.path(examples_dir, "Scoring", "DepthDose.txt"), include_base = "file"
+#' )
+#' copy <- create_topas_simulation(sim)
+#' edited <- set_topas_parameter(copy, "Ge/Phantom/HLZ", value = 15, unit = "cm")
+#' get_topas_parameter(edited, "Ge/Phantom/HLZ")
+#' }
 #' @export
 create_topas_simulation <- function(parameters, working_directory = getwd(), strict = TRUE) {
   .topas_flag(strict, "strict")
@@ -205,6 +217,18 @@ create_topas_simulation <- function(parameters, working_directory = getwd(), str
 #' @param raw Return the raw expression instead of a resolved value.
 #' @param default Value used if absent; omitted means an error.
 #' @return The typed value or raw expression.
+#' @seealso \link{ROpenTOPAS-tutorials}; \link{read_topas_simulation}, \link{get_topas_parameter}.
+#'   See \code{vignette("simulation-workflows", package = "ROpenTOPAS")} for a worked tutorial.
+#' @examples
+#' \dontrun{
+#' examples_dir <- Sys.getenv("OPENTOPAS_EXAMPLES_DIR")
+#' sim <- read_topas_simulation(
+#'   file.path(examples_dir, "Scoring", "DepthDose.txt"), include_base = "file"
+#' )
+#' get_topas_parameter(sim, "Ge/Phantom/HLZ")
+#' get_topas_parameter(sim, "Ge/Phantom/HLZ", raw = TRUE)
+#' get_topas_parameter(sim, "Ge/Optional/Type", default = NULL)
+#' }
 #' @export
 get_topas_parameter <- function(simulation, name, raw = FALSE, default) {
   simulation <- .topas_as_simulation(simulation)
@@ -231,6 +255,19 @@ get_topas_parameter <- function(simulation, name, raw = FALSE, default) {
 #' @return A new topas_simulation. Source files and the input object are not edited.
 #' @details Produces a normalized inventory. Self-inheritance and inheritedValue
 #'   expressions cannot currently be flattened and cause an explicit error.
+#' @seealso \link{ROpenTOPAS-tutorials}; \link{read_topas_simulation}, \link{get_topas_parameter}.
+#'   See \code{vignette("simulation-workflows", package = "ROpenTOPAS")} for a worked tutorial.
+#' @examples
+#' \dontrun{
+#' examples_dir <- Sys.getenv("OPENTOPAS_EXAMPLES_DIR")
+#' sim <- read_topas_simulation(
+#'   file.path(examples_dir, "Scoring", "DepthDose.txt"), include_base = "file"
+#' )
+#' edited <- set_topas_parameter(sim, "Ge/Phantom/HLZ", value = 15, unit = "cm")
+#' get_topas_parameter(edited, "Ge/Phantom/HLZ")
+#' # The original simulation still contains its original value.
+#' get_topas_parameter(sim, "Ge/Phantom/HLZ")
+#' }
 #' @export
 set_topas_parameter <- function(simulation, name, value = NULL, type = NULL, unit = NULL, raw = NULL) {
   name <- .topas_parameter_name(name)
@@ -260,6 +297,19 @@ set_topas_parameter <- function(simulation, name, value = NULL, type = NULL, uni
 #'   raw expressions. Include layout and physical formatting are not reproduced.
 #'   InheritedValue and self-inheritance expressions are rejected. External data
 #'   paths are unchanged; retain the original working directory when running.
+#' @seealso \link{ROpenTOPAS-tutorials}; \link{read_topas_simulation}, \link{get_topas_parameter}.
+#'   See \code{vignette("simulation-workflows", package = "ROpenTOPAS")} for a worked tutorial.
+#' @examples
+#' \dontrun{
+#' examples_dir <- Sys.getenv("OPENTOPAS_EXAMPLES_DIR")
+#' sim <- read_topas_simulation(
+#'   file.path(examples_dir, "Scoring", "DepthDose.txt"), include_base = "file"
+#' )
+#' path <- tempfile(fileext = ".txt")
+#' write_topas_simulation(sim, path)
+#' restored <- read_topas_simulation(path)
+#' print(restored)
+#' }
 #' @export
 write_topas_simulation <- function(simulation, file, overwrite = FALSE) {
   lines <- .topas_flat_lines(simulation)
@@ -280,6 +330,20 @@ write_topas_simulation <- function(simulation, file, overwrite = FALSE) {
 #' @details Runs synchronously and keeps separate stdout and stderr logs. The R
 #'   working directory is restored after execution. Nonzero exit status produces
 #'   a warning and remains available in the returned object. Dry runs need no executable.
+#' @seealso \link{ROpenTOPAS-tutorials}; \link{read_topas_simulation}, \link{get_topas_parameter}.
+#'   See \code{vignette("simulation-workflows", package = "ROpenTOPAS")} for a worked tutorial.
+#' @examples
+#' \dontrun{
+#' examples_dir <- Sys.getenv("OPENTOPAS_EXAMPLES_DIR")
+#' sim <- read_topas_simulation(
+#'   file.path(examples_dir, "Scoring", "DepthDose.txt"), include_base = "file"
+#' )
+#' plan <- run_topas_simulation(sim, executable = "/path/to/topas", dry_run = TRUE)
+#' print(plan)
+#' plan$files
+#' # Explicit transport after configuring the simulator environment:
+#' # run <- run_topas_simulation(sim, executable = "/path/to/topas")
+#' }
 #' @export
 run_topas_simulation <- function(simulation, executable = "topas", working_directory = NULL,
                                  input_file = NULL, dry_run = FALSE, overwrite = FALSE) {
@@ -322,6 +386,16 @@ run_topas_simulation <- function(simulation, executable = "topas", working_direc
 #' @param ... Unused.
 #' @return Invisibly x.
 #' @method print topas_simulation
+#' @seealso \link{ROpenTOPAS-tutorials}; \link{read_topas_simulation}, \link{get_topas_parameter}.
+#'   See \code{vignette("simulation-workflows", package = "ROpenTOPAS")} for a worked tutorial.
+#' @examples
+#' \dontrun{
+#' examples_dir <- Sys.getenv("OPENTOPAS_EXAMPLES_DIR")
+#' sim <- read_topas_simulation(
+#'   file.path(examples_dir, "Scoring", "DepthDose.txt"), include_base = "file"
+#' )
+#' print(sim)
+#' }
 #' @export
 print.topas_simulation <- function(x, ...) {
   x <- .topas_as_simulation(x)
@@ -340,6 +414,17 @@ print.topas_simulation <- function(x, ...) {
 #' @param ... Unused.
 #' @return Invisibly x.
 #' @method print topas_run
+#' @seealso \link{ROpenTOPAS-tutorials}; \link{read_topas_simulation}, \link{get_topas_parameter}.
+#'   See \code{vignette("simulation-workflows", package = "ROpenTOPAS")} for a worked tutorial.
+#' @examples
+#' \dontrun{
+#' examples_dir <- Sys.getenv("OPENTOPAS_EXAMPLES_DIR")
+#' sim <- read_topas_simulation(
+#'   file.path(examples_dir, "Scoring", "DepthDose.txt"), include_base = "file"
+#' )
+#' plan <- run_topas_simulation(sim, dry_run = TRUE)
+#' print(plan)
+#' }
 #' @export
 print.topas_run <- function(x, ...) {
   cat(if (x$dry_run) "OpenTOPAS launch plan\n" else "OpenTOPAS run\n")

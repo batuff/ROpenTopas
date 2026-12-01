@@ -1,3 +1,13 @@
+# ROpenTOPAS 0.3.1
+
+* Add five vignettes and two runnable standard-example tutorial scripts.
+* Add examples and cross-references for all 27 exported functions/methods/data.
+* Document particle names and reference mode, primary/secondary selection,
+  spectrum comparisons, axes, empty bins, normalization and troubleshooting.
+* Add a tutorial index and vignette-building instructions.
+* Documentation recipes never launch transport during vignette rendering.
+* No executable package algorithms or integration-test inputs are changed.
+
 # ROpenTOPAS 0.3.0
 
 * Remove eight superseded public functions and their help pages: read_topas_input,

@@ -1,0 +1,196 @@
+---
+title: "Simulation workflows: read, create, edit, write and run"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Simulation workflows: read, create, edit, write and run}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(eval = FALSE, collapse = TRUE, comment = "#>")
+```
+
+These are recipes to run manually. Vignette rendering never runs transport.
+The main example is the distributed `Scoring/DepthDose.txt`; the input reader
+works without an installed OpenTOPAS executable.
+
+## Read a complete input tree
+
+```{r read}
+library(ROpenTOPAS)
+examples_dir <- Sys.getenv("OPENTOPAS_EXAMPLES_DIR")
+stopifnot(nzchar(examples_dir))
+file <- file.path(examples_dir, "Scoring", "DepthDose.txt")
+sim <- read_topas_simulation(file, include_base = "file")
+```
+
+Choose an include convention explicitly when directory structure matters:
+
+| Convention | Relative include paths are resolved against |
+| --- | --- |
+| `include_base = "file"` | The directory of each containing parameter file |
+| `include_base = "working_directory"` | One recorded working directory |
+
+```{r include-root}
+# Use this alternative only when it matches your input tree's convention.
+sim <- read_topas_simulation(
+  file, working_directory = dirname(file),
+  include_base = "working_directory"
+)
+```
+
+The default working directory is `dirname(file)`. There is no automatic
+fallback search between conventions. Relative external data paths also need
+the intended run directory; successful input parsing is not a check that all
+external patient, geometry or source files will be found at runtime.
+
+## Understand the inventory
+
+```{r inventory}
+names(sim)
+sim$files
+sim$includes
+sim$issues
+sim$entities
+topas_wide(sim$geometries)
+```
+
+| Field | Contents |
+| --- | --- |
+| `parameters` | Effective parameter keys, raw expressions, typed values and status |
+| `definitions` | Declaration history and source locations |
+| `includes`, `files` | Include edges and inspected files |
+| `dependencies`, `links` | Parameter references and object links |
+| `geometries`, `sources`, `scorers` | Category-specific parameter tables |
+| `issues` | Input inventory problems |
+| `dictionary` | Descriptions of known parameter patterns |
+| `metadata` | Paths, include convention and interpretation limits |
+
+Keys are case-insensitive; quoted string values retain case. `parameters$value`
+is a list column, because parameters can contain scalars or vectors. Arithmetic,
+time-feature values and some inherited expressions remain symbolic. Inspect
+`status`, `detail` and `raw_value` before using unresolved values numerically.
+
+```{r unresolved}
+sim$parameters[, c("name", "status", "detail", "raw_value"), with = FALSE]
+get_topas_parameter(sim, "Ge/Phantom/HLZ")
+get_topas_parameter(sim, "Ge/Phantom/HLZ", raw = TRUE)
+get_topas_parameter(sim, "Ge/OptionalComponent/Type", default = NULL)
+```
+
+The default is used only for an absent parameter, not to disguise an unresolved
+value. To inspect an input with reported problems, re-read it explicitly:
+
+```{r issues}
+inspection <- read_topas_simulation(file, include_base = "file", strict = FALSE)
+inspection$issues
+```
+
+`strict = FALSE` is for diagnosis. It does not repair errors or authorize
+writing an incomplete or ambiguous inventory.
+
+## Create and edit declarations
+
+Cloning a complete simulation retains more declaration history than starting
+from an isolated parameters table:
+
+```{r clone}
+copy <- create_topas_simulation(sim)
+edited <- set_topas_parameter(copy, "Ge/Phantom/HLZ", value = 15, unit = "cm")
+get_topas_parameter(sim, "Ge/Phantom/HLZ")
+get_topas_parameter(edited, "Ge/Phantom/HLZ")
+```
+
+For programmatic construction, named lists accept literal values or typed
+specifications. This small fragment demonstrates syntax; it is not a complete
+beam/geometry/physics configuration for transport.
+
+```{r typed}
+fragment <- create_topas_simulation(list(
+  "Ts/Seed" = 42L,
+  "Ts/UseQt" = FALSE,
+  "So/Example/Type" = "Beam",
+  "So/Example/BeamEnergy" = list(value = 100, unit = "MeV"),
+  "So/Example/NumberOfHistoriesInRun" = 1000L,
+  "Ph/Default/Modules" = c("g4em-standard_opt4", "g4decay")
+))
+```
+
+| R specification | Inferred TOPAS type |
+| --- | --- |
+| `42L` | `i` |
+| `42` | `u` |
+| `TRUE` / `FALSE` | `b` |
+| `"Beam"` | `s` |
+| `list(value = 100, unit = "MeV")` | `d` |
+| A vector with more than one element | Corresponding vector type |
+
+Use explicit `type` for one-element vectors or a required changeability flag.
+For example, `list(type = "iv", value = 1L)` is a one-element integer vector.
+Raw expressions require a type and are never evaluated as R:
+
+```{r raw}
+fragment <- set_topas_parameter(
+  fragment, "So/Example/BeamEnergy", type = "d",
+  raw = "Tf/Energy/Value MeV"
+)
+get_topas_parameter(fragment, "So/Example/BeamEnergy", raw = TRUE)
+```
+
+This example references an undeclared time feature; supply its real definitions
+before transport. Prefer explicit typed edits over string replacement in files.
+
+## Write and launch
+
+```{r write-run}
+run_dir <- tempfile("topas-run-")
+dir.create(run_dir)
+target <- file.path(run_dir, "DepthDose.txt")
+write_topas_simulation(edited, target)
+plan <- run_topas_simulation(
+  edited, working_directory = run_dir,
+  input_file = file.path(run_dir, "planned.txt"), dry_run = TRUE
+)
+print(plan)
+```
+
+The writer flattens effective declarations and keeps supported raw expressions.
+It rejects ambiguous/invalid inventories, inheritedValue/self-inheritance
+expressions, and declarations without enough type/changeability history.
+It does not rewrite a graph of include files in place.
+
+When ready, supply the real executable and a correctly configured environment:
+
+```{r launch}
+run <- run_topas_simulation(
+  edited, executable = "/path/to/topas",
+  working_directory = run_dir, input_file = target,
+  overwrite = TRUE
+)
+print(run)
+if (run$status != 0L) {
+  cat(readLines(run$files[["stderr"]]), sep = "\n")
+}
+```
+
+The returned run contains the command, working directory, input/log paths,
+simulation object and exit status. It is not a scorer and cannot be plotted
+as a dose distribution. Scorer results are loaded separately after transport.
+
+## Common setup failures
+
+- **Executable not found:** pass an absolute executable path or fix `PATH` in R.
+- **`libG4*.so` not found:** check the compatible Geant4 library directory in
+  `LD_LIBRARY_PATH` in the same R session that launches OpenTOPAS.
+- **Geant4 datasets not found:** configure `TOPAS_G4_DATA_DIR` to the required
+  datasets directory; it is distinct from the compiled-library directory.
+- **Missing includes:** inspect `sim$includes`, choose the correct include
+  convention, and retain the companion files.
+- **Writer rejects inherited expressions:** retain and edit the original input
+  graph outside this flat writer until graph-preserving editing is implemented.
+
+The standard-example validation command is
+`Rscript tools/check.R --examples-dir=/path/to/OpenTOPAS/examples`.
+It does not launch transport. Set `OPENTOPAS_OUTPUT_DIR` to the actual standard
+DepthDose and WriteASCII output directory for optional output integration checks.

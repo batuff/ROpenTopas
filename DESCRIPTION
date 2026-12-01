@@ -1,7 +1,7 @@
 Package: ROpenTOPAS
 Type: Package
 Title: Manage OpenTOPAS Simulations, Scorers and Graphics
-Version: 0.3.0
+Version: 0.3.1
 Authors@R: person("Andrea", "Attili", role = c("aut", "cre"),
     email = "maintainer@example.org")
 Description: Create, read, edit, write and launch OpenTOPAS simulation inputs.
@@ -25,7 +25,10 @@ Suggests:
     scales,
     plotly,
     htmlwidgets,
-    reticulate
+    reticulate,
+    knitr,
+    rmarkdown
+VignetteBuilder: knitr
 NeedsCompilation: no
 Config/ROpenTOPAS/OpenTOPAS-Version: 4.3.1
 Config/ROpenTOPAS/OpenTOPAS-Ref: refs/tags/v4.3.1

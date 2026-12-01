@@ -45,7 +45,7 @@ Group has a transform but no surface. Curved shapes are triangulated.
 Angularly clipped shapes and clipped ellipsoids are reported as unsupported.
 
 Placement uses actual Parent values, recursively composed to World. TOPAS's
-frame matrix is F = Rz %*% Ry %*% Rx; local-to-parent is t(F) p + T.
+frame matrix is F = Rz \%*\% Ry \%*\% Rx; local-to-parent is t(F) p + T.
 Missing translations/rotations use zero. Missing RMin uses zero; missing
 angular extents use the full solid. Every used default is listed in
 assumptions. Required dimensions are never guessed.
@@ -57,12 +57,21 @@ It does not reconstruct daughter structures generated internally by an
 extension, DICOM anatomy, scorer grids, CAD data, fields or PHSP particles.
 Mesh triangles are not clipped/subtracted against daughter volumes.
 }
+\seealso{
+\link{ROpenTOPAS-tutorials}; \link{plot_topas_simulation}, \link{read_topas_scorer}.
+  See \code{vignette("scorers-and-geometry", package = "ROpenTOPAS")} for a worked tutorial.
+}
 \examples{
 \dontrun{
-sim <- read_topas_simulation("Main.txt")
-view <- plot_topas_simulation(sim, details = TRUE)
-view$plot
+examples_dir <- Sys.getenv("OPENTOPAS_EXAMPLES_DIR")
+sim <- read_topas_simulation(
+  file.path(examples_dir, "Scoring", "DepthDose.txt"), include_base = "file"
+)
+plot_topas_simulation(sim, components = "Phantom", show_sources = FALSE)
+view <- plot_topas_simulation(sim, components = "Phantom", show_sources = FALSE,
+                              details = TRUE)
 view$issues
-htmlwidgets::saveWidget(view$plot, "geometry.html", selfcontained = TRUE)
+view$assumptions
+names(view$meshes)
 }
 }

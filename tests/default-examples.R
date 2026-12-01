@@ -162,6 +162,33 @@
                                  check.attributes = FALSE, tolerance = 1e-10)))
     }
     phsp <- read_topas_scorer(file.path(output_dir, "ASCIIOutput.header"))
+    named_phsp <- add_topas_particle_names(phsp)
+    stopifnot(!"particle_name" %in% names(phsp$data),
+              "particle_name" %in% names(named_phsp$data),
+              nrow(named_phsp$data) == nrow(phsp$data),
+              identical(attr(named_phsp$data, "topas_columns"),
+                        attr(phsp$data, "topas_columns")))
+    for (column in names(phsp$data))
+      stopifnot(identical(phsp$data[[column]], named_phsp$data[[column]]))
+    expected_error(add_topas_particle_names(named_phsp))
+    replaced <- add_topas_particle_names(named_phsp, overwrite = TRUE)
+    stopifnot(identical(replaced$data$particle_name, named_phsp$data$particle_name))
+    clean_phsp <- read_topas_scorer(file.path(output_dir, "ASCIIOutput.header"),
+                                    clean_names = TRUE)
+    clean_named <- add_topas_particle_names(clean_phsp)
+    stopifnot(identical(clean_named$data$particle_name, named_phsp$data$particle_name))
+    # Reference mode must update aliases of the table without assigning a return.
+    reference_phsp <- phsp
+    reference_phsp$data <- data.table::copy(phsp$data)
+    reference_table <- reference_phsp$data
+    add_topas_particle_names(reference_phsp, by_reference = TRUE)
+    stopifnot(identical(reference_phsp$data$particle_name,
+                        named_phsp$data$particle_name),
+              identical(reference_table$particle_name, named_phsp$data$particle_name),
+              !"particle_name" %in% names(phsp$data))
+    named_cache <- write_topas_scorer(named_phsp, file.path(scratch, "WriteASCII-names.rds"))
+    stopifnot(identical(read_topas_scorer(named_cache[["cache"]])$data$particle_name,
+                        named_phsp$data$particle_name))
     phsp_paths <- write_topas_scorer(phsp, file.path(scratch, "WriteASCII-roundtrip"))
     phsp_again <- read_topas_scorer(phsp_paths[["header"]])
     stopifnot(isTRUE(all.equal(as.data.frame(phsp$data), as.data.frame(phsp_again$data),

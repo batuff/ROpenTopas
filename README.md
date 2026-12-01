@@ -9,12 +9,71 @@ will be named `POpenTOPAS`.
 
 ```r
 install.packages("data.table")
-install.packages("ROpenTOPAS_0.3.0.tar.gz", repos = NULL, type = "source")
+install.packages("ROpenTOPAS_0.3.1.tar.gz", repos = NULL, type = "source")
 library(ROpenTOPAS)
 ```
 
 For graphics, install `ggplot2`, `scales` and `plotly`. The package itself contains
 no compiled code. OpenTOPAS is needed only to launch transport, not to inspect files.
+
+## Tutorials and worked examples
+
+The source includes a learning path through the three API families:
+
+| Tutorial | Topics |
+| --- | --- |
+| [Getting started](vignettes/getting-started.Rmd) | Standard DepthDose input, edit, save, dry run, explicit transport, scorer and plot |
+| [Simulation workflows](vignettes/simulation-workflows.Rmd) | Includes, inventories, parameter types, raw expressions, environments and run logs |
+| [Scorers and geometry](vignettes/scorers-and-geometry.Rmd) | Definitions versus data, CSV reports/bins, native exports, RDS and geometry details |
+| [Phase-space analysis](vignettes/phase-space-analysis.Rmd) | Original/cleaned columns, particle names, reference mode, selections, ancestry and spectra |
+| [Spectrum comparisons](vignettes/spectra-comparison.Rmd) | Shared bins, overlays, normalization, facets, axes, empty bins and troubleshooting |
+
+All 27 exports have function-level examples. Start with `?ROpenTOPAS-tutorials`
+or the help for a function, for example `?read_topas_simulation`.
+
+After installing a package with built vignettes:
+
+```r
+browseVignettes("ROpenTOPAS")
+vignette("getting-started", package = "ROpenTOPAS")
+```
+
+To build and install them from this source project, install the documentation
+dependencies and use an R installation with Pandoc available (normally supplied
+by RStudio):
+
+```r
+install.packages(c("knitr", "rmarkdown"))
+# Requires devtools; install it separately if needed.
+devtools::install(".", build_vignettes = TRUE)
+```
+
+Vignette recipes are deliberately not evaluated during rendering: building the
+documentation never launches OpenTOPAS, requires no generated output files, and
+does not claim to validate the illustrated results. Run the chunks manually.
+
+Set `OPENTOPAS_EXAMPLES_DIR` to the complete standard example tree and
+`OPENTOPAS_OUTPUT_DIR` to the actual standard DepthDose/WriteASCII output folder.
+Companion parameter files and matching `.header`/`.phsp` pairs must be retained.
+The tutorials use standard examples; user beamline and treatment-planning cases
+are not validation fixtures.
+
+Two runnable scripts are also installed:
+
+```r
+source(system.file("examples", "tutorial_depth_dose.R", package = "ROpenTOPAS"))
+source(system.file("examples", "tutorial_phase_space.R", package = "ROpenTOPAS"))
+```
+
+Read their comments and set the input paths first. The depth-dose script only
+launches transport if `ROPENTOPAS_RUN=true` is explicitly set. By default it
+reads the standard input, saves an edited copy and prints a dry-run plan.
+The phase-space script needs an existing standard WriteASCII output.
+
+For source development, check without regenerating the shipped help files:
+`devtools::check(document = FALSE)`. R CMD check builds the vignettes when the
+documentation dependencies are available; integration tests still use only the
+configured standard OpenTOPAS examples and optional standard outputs.
 
 ## 1. TOPAS simulations: input files
 

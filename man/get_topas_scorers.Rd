@@ -21,3 +21,21 @@ Declarations and results are distinct. Unresolved output names are
   retained in the definition but cannot be used to guess a data file. An absent
   OutputFile uses the scorer name, as specified by TOPAS. No run suffixes are guessed.
 }
+\seealso{
+\link{ROpenTOPAS-tutorials}; \link{plot_topas_simulation}, \link{read_topas_scorer}.
+  See \code{vignette("scorers-and-geometry", package = "ROpenTOPAS")} for a worked tutorial.
+}
+\examples{
+\dontrun{
+examples_dir <- Sys.getenv("OPENTOPAS_EXAMPLES_DIR")
+sim <- read_topas_simulation(
+  file.path(examples_dir, "Scoring", "DepthDose.txt"), include_base = "file"
+)
+scorers <- get_topas_scorers(sim)
+names(scorers)
+scorers[["DoseAtPhantom"]]$definition
+# Load only a requested output when it exists:
+scorers <- get_topas_scorers(sim, names = "DoseAtPhantom", read = TRUE,
+                           directory = Sys.getenv("OPENTOPAS_OUTPUT_DIR"))
+}
+}

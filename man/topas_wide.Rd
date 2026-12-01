@@ -14,3 +14,17 @@ topas_wide(parameters, values = c("display", "raw"))
 One row per category/prefix/entity, with properties as columns.
   This is a display table; use the master list column for typed values.
 }
+\seealso{
+\link{ROpenTOPAS-tutorials}; \link{read_topas_simulation}, \link{get_topas_parameter}.
+  See \code{vignette("simulation-workflows", package = "ROpenTOPAS")} for a worked tutorial.
+}
+\examples{
+\dontrun{
+examples_dir <- Sys.getenv("OPENTOPAS_EXAMPLES_DIR")
+sim <- read_topas_simulation(
+  file.path(examples_dir, "Scoring", "DepthDose.txt"), include_base = "file"
+)
+topas_wide(sim$geometries)
+topas_wide(sim$sources, values = "raw")
+}
+}

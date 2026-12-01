@@ -1,0 +1,184 @@
+---
+title: "Spectrum comparisons and troubleshooting cookbook"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Spectrum comparisons and troubleshooting cookbook}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(eval = FALSE, collapse = TRUE, comment = "#>")
+```
+
+This guide compares existing spectra. Code is a manual recipe, not executed
+during rendering. Use two real runs of standard examples, retaining their
+headers, source settings and original-history counts. An overlay compares
+datasets; it does not sum them into a new exposure.
+
+## Read two phase spaces and use common bins
+
+The first directory follows the validation convention. Set the second path
+to a real output from another run; it is not a bundled file.
+
+```{r data}
+library(ROpenTOPAS)
+ps_a <- add_topas_particle_names(read_topas_scorer(
+  file.path(Sys.getenv("OPENTOPAS_OUTPUT_DIR"), "ASCIIOutput.header")
+))
+ps_b <- add_topas_particle_names(read_topas_scorer(
+  "/path/to/second-standard-run/ASCIIOutput.header"
+))
+```
+
+Here imports retain original TOPAS labels, so the default energy, particle and
+weight columns work in `particle_spectra()`. For cleaned names, use the column
+metadata recipe in the phase-space vignette.
+
+```{r common-bins}
+energy <- c(ps_a$data[["Energy [MeV]"]], ps_b$data[["Energy [MeV]"]])
+energy <- energy[is.finite(energy) & energy >= 0]
+stopifnot(length(energy) > 0L, max(energy) > 0)
+edges <- seq(0, max(energy), length.out = 101)
+spectra <- list(
+  Run_A = particle_spectra(ps_a$data, breaks = edges, log_bins = FALSE),
+  Run_B = particle_spectra(ps_b$data, breaks = edges, log_bins = FALSE)
+)
+```
+
+Common edges make bin-by-bin comparison easier. The comparison helper also
+accepts independently binned results and preserves their original midpoints;
+it performs no rebinning or interpolation. Use compatible energy units and
+statistical weights. Arbitrary explicit edges can exclude records, which the
+calculation reports.
+
+## Overlay selected species
+
+```{r compare}
+comparison <- compare_particle_spectra(
+  spectra, particles = c(2212, 2112),
+  normalize = FALSE, log_energy = FALSE,
+  facet_ncol = 1, y_transform = "pseudo_log",
+  title = "Standard-run comparison"
+)
+comparison$plot
+comparison$totals
+```
+
+Particle selection here uses PDG codes. The named list entries become dataset
+labels. At least one requested species must contain records; change the
+selection to match the actual outputs. `min_particles` controls plotting by
+unweighted count; it is not an uncertainty or physical significance threshold.
+
+## Choose normalization deliberately
+
+| Setting | Meaning |
+| --- | --- |
+| `normalize = NULL` | Preserve existing values and check their normalization definitions |
+| `normalize = FALSE` | Recalculate weighted differential spectra from bin weight sums |
+| `normalize = TRUE` | Unit-area shape separately for each species and dataset |
+
+```{r shapes}
+shapes <- compare_particle_spectra(
+  spectra, normalize = TRUE, facet_ncol = 1,
+  log_energy = FALSE, y_transform = "linear"
+)
+shapes$plot
+```
+
+Unit-area curves intentionally hide yield differences. Raw magnitude comparisons
+require compatible exposures; equal particle crossings are not equal original
+histories. Normalize from trusted run/history information when comparing yields
+per primary. `normalize = TRUE` does not perform that operation.
+
+Never add differential bins from incompatible edges. If datasets are to be
+pooled, first establish their exposure weights and a shared bin definition.
+The current comparison API overlays results; it does not implement a general
+weighted mixture/rebinning operation.
+
+## Axes, facets and labels
+
+```{r styling}
+p <- comparison$plot +
+  ggplot2::labs(subtitle = "Same energy units; inspect exposure normalization") +
+  ggplot2::theme(legend.position = "bottom")
+print(p)
+ggplot2::ggsave("spectra-comparison.png", p, width = 8, height = 7)
+```
+
+Use `facet_ncol = 1` for one facet column in `compare_particle_spectra()`.
+For a single `particle_spectra()` result, change its ggplot layout explicitly:
+
+```{r single-layout}
+spectra$Run_A$plot + ggplot2::facet_wrap(~label, ncol = 1, scales = "free_y")
+```
+
+`log_energy = FALSE` changes the comparison's x-axis display; it does not
+change the bin edges. `log_bins = FALSE` in `particle_spectra()` calculates
+linear automatic bins and uses a linear initial display. Explicit `breaks`
+give the actual edges in either case. Changing an existing plot with
+`ggplot2::scale_x_continuous()` preserves its calculated bins.
+
+`y_transform = "pseudo_log"` retains zeros while compressing large values.
+`y_sigma` controls the transition near zero. `y_transform = "log10"` cannot
+display nonpositive values, which are set to missing in the comparison plot.
+Specify `y_breaks` when needed; axis ticks do not alter bin values.
+
+## Hide empty bins
+
+All bins are retained in the calculated spectrum, including those with no
+records. A line through zero bins can create deep teeth between narrow peaks.
+To hide the empty points but retain gaps in the curve:
+
+```{r empty-bins}
+p <- comparison$plot
+p$data <- data.table::copy(p$data)
+data.table::set(p$data, i = which(p$data$count == 0),
+                j = "spectrum", value = NA_real_)
+print(p)
+```
+
+To connect the remaining occupied bins instead, filter only the plot data:
+
+```{r connect-bins}
+p <- comparison$plot
+p$data <- p$data[which(p$data$count > 0), ]
+print(p)
+```
+
+The latter bridges unobserved intervals. Neither recipe rebins data or changes
+the returned `comparison$spectra` values. A smaller `max_bins` can reduce empty
+automatic bins, but changes energy resolution; report your chosen binning.
+
+## Interpretation checklist
+
+The differential spectrum is `sum_weight / bin_width`, using the linear energy
+width even for logarithmic edges. Its bin integral is `spectrum * bin_width`;
+with unit weights this equals the count, except when unit-area normalization
+has been requested. Narrow low-energy bins can have high density without a
+large integrated population.
+
+A phase-space spectrum describes scored crossings. It is not a dose scorer,
+an LET distribution, a microdosimetric spectrum or an automatic detector
+response. Consider the collection area, direction filter, repeated crossings,
+particle ancestry, source weights and original-history normalization before
+making physical comparisons. Nominal depth labels are user/scorer names, not
+independent checks of geometry or water equivalence.
+
+## Troubleshooting
+
+| Symptom | Action |
+| --- | --- |
+| Cannot detect a supported scorer output for `.txt` | Read simulation inputs with `read_topas_simulation()` |
+| Load scorer data before plotting | Extract results with `read = TRUE` or read the concrete output file |
+| Plotting `$data` gives a table-style plot | Plot the scorer, or use `particle_spectra(table)$plot` |
+| Missing energy/PDG/weight column | Check `topas_columns`; pass actual cleaned names to `particle_spectra()` |
+| No matching particle names | Inspect `unique(ps$data$particle_name)` or select by PDG code |
+| Missing ParentID or vertex information | These cannot be reconstructed if not scored; change input and rerun |
+| No records remain after a cut | Inspect counts, weights, energy range and the selected region |
+| Native export rejects enriched/filtered data | Retain the raw scorer for native export; cache analysis objects as RDS |
+| Low-energy peaks dominate visually | Inspect linear bin widths, integrated weights and x-axis scale |
+| Curves have very different magnitudes | Check original-history scope, source weights and normalization |
+
+For function-level arguments, use `?particle_spectra`,
+`?compare_particle_spectra`, `?read_topas_scorer`, and `?add_topas_particle_names`.

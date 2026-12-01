@@ -3,6 +3,16 @@
 #' @param ... Arguments for plot_topas_simulation().
 #' @return A plotly widget.
 #' @method plot topas_simulation
+#' @seealso \link{ROpenTOPAS-tutorials}; \link{plot_topas_simulation}, \link{read_topas_scorer}.
+#'   See \code{vignette("scorers-and-geometry", package = "ROpenTOPAS")} for a worked tutorial.
+#' @examples
+#' \dontrun{
+#' examples_dir <- Sys.getenv("OPENTOPAS_EXAMPLES_DIR")
+#' sim <- read_topas_simulation(
+#'   file.path(examples_dir, "Scoring", "DepthDose.txt"), include_base = "file"
+#' )
+#' plot(sim, components = "Phantom", show_sources = FALSE)
+#' }
 #' @export
 plot.topas_simulation <- function(x, ...) plot_topas_simulation(x, ...)
 
@@ -81,6 +91,18 @@ plot.topas_simulation <- function(x, ...) plot_topas_simulation(x, ...)
 #'   other varying spatial dimensions. Spatially resolved energy spectra require
 #'   one selected voxel. No sum or average is performed implicitly. Underflow and
 #'   overflow bins have no finite energy centre and are omitted from spectra.
+#' @seealso \link{ROpenTOPAS-tutorials}; \link{plot_topas_simulation}, \link{read_topas_scorer}.
+#'   See \code{vignette("scorers-and-geometry", package = "ROpenTOPAS")} for a worked tutorial.
+#' @examples
+#' \dontrun{
+#' output_dir <- Sys.getenv("OPENTOPAS_OUTPUT_DIR")
+#' dose <- read_topas_scorer(file.path(output_dir, "DoseAtPhantom.csv"))
+#' reports <- unique(attr(dose$data, "topas_column_map")$report)
+#' plot_topas_scorer(dose, type = "profile", axis = "z", report = reports[[1L]])
+#' output_dir <- Sys.getenv("OPENTOPAS_OUTPUT_DIR")
+#' ps <- read_topas_scorer(file.path(output_dir, "ASCIIOutput.header"))
+#' plot_topas_scorer(ps, log_bins = TRUE)
+#' }
 #' @export
 plot_topas_scorer <- function(scorer, type = c("auto", "profile", "slice", "spectrum"),
   report = NULL, axis = NULL, at = list(), log_energy = FALSE, ...) {
@@ -194,5 +216,13 @@ plot_topas_scorer <- function(scorer, type = c("auto", "profile", "slice", "spec
 #' @param ... Arguments for plot_topas_scorer().
 #' @return A ggplot.
 #' @method plot topas_scorer
+#' @seealso \link{ROpenTOPAS-tutorials}; \link{plot_topas_simulation}, \link{read_topas_scorer}.
+#'   See \code{vignette("scorers-and-geometry", package = "ROpenTOPAS")} for a worked tutorial.
+#' @examples
+#' \dontrun{
+#' output_dir <- Sys.getenv("OPENTOPAS_OUTPUT_DIR")
+#' dose <- read_topas_scorer(file.path(output_dir, "DoseAtPhantom.csv"))
+#' plot(dose, type = "profile", axis = "z")
+#' }
 #' @export
 plot.topas_scorer <- function(x, ...) plot_topas_scorer(x, ...)

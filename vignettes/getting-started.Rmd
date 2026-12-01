@@ -1,0 +1,172 @@
+---
+title: "Getting started: from input to a dose plot"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Getting started: from input to a dose plot}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(eval = FALSE, collapse = TRUE, comment = "#>")
+```
+
+This tutorial follows the distributed OpenTOPAS `Scoring/DepthDose.txt`
+example. It covers reading, cloning, editing, saving, planning a run, loading
+the output, and plotting. Building this vignette does not execute its recipes
+or launch OpenTOPAS. Run the chunks in order in your own R session.
+
+## Install and configure
+
+ROpenTOPAS needs R and data.table. ggplot2 is needed for scorer plots; plotly
+is needed for geometry plots. OpenTOPAS and its compatible Geant4 installation
+are needed only when launching particle transport.
+
+```{r install}
+# Run installation commands once, outside your analysis scripts.
+install.packages(c("data.table", "ggplot2", "scales", "plotly"))
+# From a local ROpenTOPAS source project:
+devtools::install("/path/to/ROpenTOPAS", build_vignettes = TRUE)
+```
+
+Install devtools separately if you choose that development installation route.
+If the package is already installed, begin with `library(ROpenTOPAS)`.
+
+```{r paths}
+library(ROpenTOPAS)
+library(ggplot2)
+
+Sys.setenv(OPENTOPAS_EXAMPLES_DIR = "/path/to/OpenTOPAS/examples")
+examples_dir <- Sys.getenv("OPENTOPAS_EXAMPLES_DIR")
+input <- file.path(examples_dir, "Scoring", "DepthDose.txt")
+stopifnot(file.exists(input))
+```
+
+Keep the complete example tree: companion include files may be required.
+`OPENTOPAS_EXAMPLES_DIR` is a tutorial/validation convention, not a simulator
+setting that changes how OpenTOPAS itself resolves paths.
+
+## Read and inspect the simulation
+
+```{r read}
+sim <- read_topas_simulation(input, include_base = "file")
+print(sim)
+head(sim$parameters[, c("name", "type", "raw_value", "status"), with = FALSE])
+sim$issues
+sim$geometries
+```
+
+A TOPAS `.txt` parameter file is read with `read_topas_simulation()`.
+`read_topas_scorer()` reads generated output, such as a Cartesian `.csv` or
+an ASCII `.header`/`.phsp` pair. Reading the input does not run transport.
+
+For this distributed example, includes are resolved relative to their
+containing files. The alternative `include_base = "working_directory"`
+resolves them against a fixed directory; it is the reader's default.
+
+## Clone, edit and save a new input
+
+```{r edit}
+copy <- create_topas_simulation(sim)
+edited <- set_topas_parameter(copy, "Ge/Phantom/HLZ", value = 15, unit = "cm")
+get_topas_parameter(edited, "Ge/Phantom/HLZ")
+
+run_dir <- tempfile("ropentopas-depth-dose-")
+dir.create(run_dir)
+input_file <- file.path(run_dir, "DepthDose-edited.txt")
+write_topas_simulation(edited, input_file)
+```
+
+`HLZ` is a half-length. This geometry edit is a workflow example, not a claim
+that the changed phantom reproduces the original reference result. The
+original input and `sim` are unchanged. The writer emits a normalized flat
+input; it does not preserve the include-file layout or original formatting.
+
+## Inspect a launch plan
+
+```{r plan}
+plan <- run_topas_simulation(
+  edited, executable = "/path/to/topas",
+  working_directory = run_dir,
+  input_file = file.path(run_dir, "planned-input.txt"),
+  dry_run = TRUE
+)
+print(plan)
+plan$files
+```
+
+A dry run does not write an input/log file or launch a process. It also does
+not establish that OpenTOPAS will accept the model.
+
+## Run explicitly
+
+Configure the actual executable and data path for your installation. On Linux,
+the subprocess also needs to find its shared libraries. A Geant4 installation
+may use `lib` or `lib64`; use the directory that actually contains its `.so`
+files. RStudio Server needs these settings in its own R process; sourcing a
+shell setup script in an unrelated terminal does not update an existing session.
+
+```{r transport}
+Sys.setenv(TOPAS_G4_DATA_DIR = "/path/to/Geant4/data")
+lib_dirs <- c("/path/to/Geant4/lib", "/path/to/OpenTOPAS-install/lib",
+              Sys.getenv("LD_LIBRARY_PATH"))
+Sys.setenv(LD_LIBRARY_PATH = paste(lib_dirs[nzchar(lib_dirs)], collapse = ":"))
+
+run <- run_topas_simulation(
+  edited, executable = "/path/to/OpenTOPAS-install/bin/topas",
+  working_directory = run_dir, input_file = input_file,
+  overwrite = TRUE
+)
+run$status
+run$files
+if (run$status != 0L) stop("Inspect the returned stdout/stderr logs.")
+```
+
+`overwrite = TRUE` permits replacing the R-generated input and logs. Existing
+scorer outputs follow their own OpenTOPAS `IfOutputFileAlreadyExists` setting.
+The call is synchronous. macOS uses different library-loading conventions;
+follow the installation-specific OpenTOPAS setup rather than copying the Linux
+library block unchanged.
+
+## Load the scorer and plot
+
+```{r dose}
+dose <- get_topas_scorer(
+  edited, "DoseAtPhantom", read = TRUE, directory = run_dir
+)
+print(dose)
+plot(dose, type = "profile", axis = "z")
+```
+
+The plotting helper prefers `Sum`, then `Mean`, then the first available
+report. Inspect the available reports before choosing one explicitly:
+
+```{r reports}
+unique(attr(dose$data, "topas_column_map")$report)
+p <- plot(dose, type = "profile", axis = "z", report = "Sum")
+p <- p + labs(title = "Standard-example dose profile")
+ggsave(file.path(run_dir, "dose-profile.png"), p, width = 7, height = 4)
+write_topas_scorer(dose, file.path(run_dir, "dose-cache.rds"))
+```
+
+The x-axis is component-local position, not automatically depth from the
+phantom entrance. Report values retain the simulator's units and statistical
+meaning; the plot does not renormalize them to a prescribed dose.
+
+If standard outputs already exist, skip transport and read them directly:
+
+```{r existing}
+dose <- read_topas_scorer("/path/to/standard-outputs/DoseAtPhantom.csv")
+plot(dose, type = "profile", axis = "z")
+```
+
+## Next steps
+
+- `vignette("simulation-workflows", package = "ROpenTOPAS")`: includes,
+  parameters, writing, environments and runs.
+- `vignette("scorers-and-geometry", package = "ROpenTOPAS")`: report layouts,
+  native exports, caches, geometry details and coordinate conventions.
+- `vignette("phase-space-analysis", package = "ROpenTOPAS")`: particle labels,
+  selections, ancestry and spectra.
+- `vignette("spectra-comparison", package = "ROpenTOPAS")`: overlays,
+  normalization, plotting recipes and troubleshooting.

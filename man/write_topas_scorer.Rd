@@ -24,3 +24,18 @@ CSV output preserves the original report/bin and index layout and
   guessed. Changing record count or writing a partial read requires an explicit
   replacement header. This writer does not implement Binary, ROOT or DICOM.
 }
+\seealso{
+\link{ROpenTOPAS-tutorials}; \link{plot_topas_simulation}, \link{read_topas_scorer}.
+  See \code{vignette("scorers-and-geometry", package = "ROpenTOPAS")} for a worked tutorial.
+}
+\examples{
+\dontrun{
+output_dir <- Sys.getenv("OPENTOPAS_OUTPUT_DIR")
+dose <- read_topas_scorer(file.path(output_dir, "DoseAtPhantom.csv"))
+cache <- tempfile(fileext = ".rds")
+write_topas_scorer(dose, cache)
+restored <- read_topas_scorer(cache)
+native_copy <- tempfile(fileext = ".csv")
+write_topas_scorer(dose, native_copy)
+}
+}

@@ -135,6 +135,18 @@
 #'
 #' Use saveRDS()/readRDS() to preserve the table and its attributes.
 #' Exporting with fwrite() does not preserve the header attributes.
+#' @seealso \link{ROpenTOPAS-tutorials}; \link{plot_topas_simulation}, \link{read_topas_scorer}.
+#'   See \code{vignette("scorers-and-geometry", package = "ROpenTOPAS")} for a worked tutorial.
+#' @examples
+#' \dontrun{
+#' output_dir <- Sys.getenv("OPENTOPAS_OUTPUT_DIR")
+#' dose <- read_topas_scorer(file.path(output_dir, "DoseAtPhantom.csv"))
+#' ps <- read_topas_scorer(file.path(output_dir, "ASCIIOutput.header"),
+#'                         clean_names = TRUE)
+#' attr(ps$data, "topas_columns")
+#' dose_long <- read_topas_scorer(file.path(output_dir, "DoseAtPhantom.csv"),
+#'                                layout = "long")
+#' }
 #' @export
 read_topas_scorer <- function(file, format = c("auto", "binned_csv", "phsp_ascii", "rds"),
                               layout = c("wide", "long"), name = NULL, ...) {
@@ -205,6 +217,21 @@ read_topas_scorer <- function(file, format = c("auto", "binned_csv", "phsp_ascii
 #' @details Declarations and results are distinct. Unresolved output names are
 #'   retained in the definition but cannot be used to guess a data file. An absent
 #'   OutputFile uses the scorer name, as specified by TOPAS. No run suffixes are guessed.
+#' @seealso \link{ROpenTOPAS-tutorials}; \link{plot_topas_simulation}, \link{read_topas_scorer}.
+#'   See \code{vignette("scorers-and-geometry", package = "ROpenTOPAS")} for a worked tutorial.
+#' @examples
+#' \dontrun{
+#' examples_dir <- Sys.getenv("OPENTOPAS_EXAMPLES_DIR")
+#' sim <- read_topas_simulation(
+#'   file.path(examples_dir, "Scoring", "DepthDose.txt"), include_base = "file"
+#' )
+#' scorers <- get_topas_scorers(sim)
+#' names(scorers)
+#' scorers[["DoseAtPhantom"]]$definition
+#' # Load only a requested output when it exists:
+#' scorers <- get_topas_scorers(sim, names = "DoseAtPhantom", read = TRUE,
+#'                            directory = Sys.getenv("OPENTOPAS_OUTPUT_DIR"))
+#' }
 #' @export
 get_topas_scorers <- function(simulation, names = NULL, read = FALSE, directory = NULL, ...) {
   simulation <- .topas_as_simulation(simulation)
@@ -265,6 +292,19 @@ get_topas_scorers <- function(simulation, names = NULL, read = FALSE, directory 
 #' @param name One declared scorer name.
 #' @param ... Arguments for get_topas_scorers(), including read and directory.
 #' @return One topas_scorer object.
+#' @seealso \link{ROpenTOPAS-tutorials}; \link{plot_topas_simulation}, \link{read_topas_scorer}.
+#'   See \code{vignette("scorers-and-geometry", package = "ROpenTOPAS")} for a worked tutorial.
+#' @examples
+#' \dontrun{
+#' examples_dir <- Sys.getenv("OPENTOPAS_EXAMPLES_DIR")
+#' sim <- read_topas_simulation(
+#'   file.path(examples_dir, "Scoring", "DepthDose.txt"), include_base = "file"
+#' )
+#' definition <- get_topas_scorer(sim, "DoseAtPhantom")
+#' is.null(definition$data)
+#' dose <- get_topas_scorer(sim, "DoseAtPhantom", read = TRUE,
+#'                          directory = Sys.getenv("OPENTOPAS_OUTPUT_DIR"))
+#' }
 #' @export
 get_topas_scorer <- function(simulation, name, ...) {
   if (!is.character(name) || length(name) != 1L || is.na(name)) stop("name must identify one scorer.")
@@ -333,6 +373,18 @@ get_topas_scorer <- function(simulation, name, ...) {
 #'   in TOPAS CSV; RDS retains the complete object. For PHSP, header counts are not
 #'   guessed. Changing record count or writing a partial read requires an explicit
 #'   replacement header. This writer does not implement Binary, ROOT or DICOM.
+#' @seealso \link{ROpenTOPAS-tutorials}; \link{plot_topas_simulation}, \link{read_topas_scorer}.
+#'   See \code{vignette("scorers-and-geometry", package = "ROpenTOPAS")} for a worked tutorial.
+#' @examples
+#' \dontrun{
+#' output_dir <- Sys.getenv("OPENTOPAS_OUTPUT_DIR")
+#' dose <- read_topas_scorer(file.path(output_dir, "DoseAtPhantom.csv"))
+#' cache <- tempfile(fileext = ".rds")
+#' write_topas_scorer(dose, cache)
+#' restored <- read_topas_scorer(cache)
+#' native_copy <- tempfile(fileext = ".csv")
+#' write_topas_scorer(dose, native_copy)
+#' }
 #' @export
 write_topas_scorer <- function(scorer, file, format = c("auto", "binned_csv", "phsp_ascii", "rds"),
                                overwrite = FALSE, header = NULL) {
@@ -409,6 +461,14 @@ write_topas_scorer <- function(scorer, file, format = c("auto", "binned_csv", "p
 #' @param ... Unused.
 #' @return Invisibly x.
 #' @method print topas_scorer
+#' @seealso \link{ROpenTOPAS-tutorials}; \link{plot_topas_simulation}, \link{read_topas_scorer}.
+#'   See \code{vignette("scorers-and-geometry", package = "ROpenTOPAS")} for a worked tutorial.
+#' @examples
+#' \dontrun{
+#' output_dir <- Sys.getenv("OPENTOPAS_OUTPUT_DIR")
+#' dose <- read_topas_scorer(file.path(output_dir, "DoseAtPhantom.csv"))
+#' print(dose)
+#' }
 #' @export
 print.topas_scorer <- function(x, ...) {
   cat("TOPAS scorer:", x$name, "\nQuantity:", x$quantity, "\nKind:", x$kind, "\n")

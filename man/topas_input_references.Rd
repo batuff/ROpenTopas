@@ -9,3 +9,11 @@ topas_input_references()
 \value{
 A data.table of official documentation and example URLs.
 }
+\seealso{
+\link{ROpenTOPAS-tutorials}; \link{read_topas_simulation}, \link{get_topas_parameter}.
+  See \code{vignette("simulation-workflows", package = "ROpenTOPAS")} for a worked tutorial.
+}
+\examples{
+references <- topas_input_references()
+references
+}

@@ -19,3 +19,13 @@ Requires the optional R package reticulate and the Python package
   particle in its selected Python environment. No packages are installed
   automatically. Names follow Scikit-HEP conventions, not Geant4 conventions.
 }
+\seealso{
+\link{ROpenTOPAS-tutorials}; \link{read_topas_scorer}, \link{plot_topas_scorer}.
+  See \code{vignette("phase-space-analysis", package = "ROpenTOPAS")} for a worked tutorial.
+}
+\examples{
+\dontrun{
+# Requires reticulate and Python particle in the selected environment.
+pdg_to_name(c(2212, 2112, 22, 1000060120))
+}
+}

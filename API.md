@@ -26,3 +26,19 @@ see the migration table in README.md.
 See README.md for the support matrix and the current normalization/format limits.
 The Python implementation will reproduce this organization and the same units,
 weighting, metadata and declaration/data distinctions.
+
+## Learning paths
+
+The five source vignettes and installed tutorial index are listed in README.md.
+Use `?ROpenTOPAS-tutorials`, `browseVignettes("ROpenTOPAS")`, or
+`vignette("getting-started", package = "ROpenTOPAS")` after building vignettes.
+Each public help topic includes examples and links to related operations.
+
+Scorer names are distinct from their raw data columns. Plot a loaded scorer
+with `plot(scorer)`; use `particle_spectra(scorer$data, ...)` for the detailed
+histogram/totals result. Cleaned PHSP columns require explicit column arguments
+for the latter; scorer plotting resolves them through header metadata.
+
+`add_topas_particle_names()` returns a copied table by default. Its explicit
+`by_reference = TRUE` mode updates the original scorer's data.table and aliases.
+Generated names are analysis columns; preserve raw imports for native exports.

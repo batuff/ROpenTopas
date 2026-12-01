@@ -72,26 +72,18 @@
 #'   \item{plot}{The ggplot object.}
 #' }
 #'
+#' @seealso \link{ROpenTOPAS-tutorials}; \link{read_topas_scorer}, \link{plot_topas_scorer}.
+#'   See \code{vignette("phase-space-analysis", package = "ROpenTOPAS")} for a worked tutorial.
 #' @examples
 #' \dontrun{
-#' result <- particle_spectra(
-#'   particles,
-#'   separate_energy = TRUE,
-#'   breaks = "auto",
-#'   min_particles = 100
-#' )
-#'
-#' print(result$plot)
+#' output_dir <- Sys.getenv("OPENTOPAS_OUTPUT_DIR")
+#' ps <- read_topas_scorer(file.path(output_dir, "ASCIIOutput.header"))
+#' ps <- add_topas_particle_names(ps)
+#' result <- particle_spectra(ps$data, log_bins = TRUE, max_bins = 100)
+#' result$plot
+#' head(result$spectra)
 #' result$totals
-#' result$binning
-#' result$spectra
-#'
-#' # Include zero-energy records using linear bins.
-#' result <- particle_spectra(
-#'   particles,
-#'   log_bins = FALSE,
-#'   separate_energy = TRUE
-#' )
+#' # For cleaned header names, pass energy_col, particle_col and weight_col explicitly.
 #' }
 #' @export
 particle_spectra <- function(
@@ -581,6 +573,22 @@ particle_spectra <- function(
 #' datasets. The plotting threshold does not remove returned data.
 #'
 #' @return A list containing spectra, totals, normalization, and plot.
+#' @seealso \link{ROpenTOPAS-tutorials}; \link{read_topas_scorer}, \link{plot_topas_scorer}.
+#'   See \code{vignette("phase-space-analysis", package = "ROpenTOPAS")} for a worked tutorial.
+#' @examples
+#' \dontrun{
+#' output_dir <- Sys.getenv("OPENTOPAS_OUTPUT_DIR")
+#' ps <- read_topas_scorer(file.path(output_dir, "ASCIIOutput.header"))
+#' ps_other <- read_topas_scorer("/path/to/second-standard-run/ASCIIOutput.header")
+#' results <- list(Run_A = particle_spectra(ps$data),
+#'                 Run_B = particle_spectra(ps_other$data))
+#' comparison <- compare_particle_spectra(results, normalize = FALSE,
+#'                                       facet_ncol = 1, log_energy = FALSE,
+#'                                       y_transform = "pseudo_log")
+#' comparison$plot
+#' # particles = c(2212, 2112) selects proton/neutron facets when present.
+#' # normalize = TRUE compares unit-area shapes, not yields per primary.
+#' }
 #' @export
 compare_particle_spectra <- function(
     results,

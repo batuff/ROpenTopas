@@ -21,3 +21,19 @@ A new topas_simulation. Source files and the input object are not edited.
 Produces a normalized inventory. Self-inheritance and inheritedValue
   expressions cannot currently be flattened and cause an explicit error.
 }
+\seealso{
+\link{ROpenTOPAS-tutorials}; \link{read_topas_simulation}, \link{get_topas_parameter}.
+  See \code{vignette("simulation-workflows", package = "ROpenTOPAS")} for a worked tutorial.
+}
+\examples{
+\dontrun{
+examples_dir <- Sys.getenv("OPENTOPAS_EXAMPLES_DIR")
+sim <- read_topas_simulation(
+  file.path(examples_dir, "Scoring", "DepthDose.txt"), include_base = "file"
+)
+edited <- set_topas_parameter(sim, "Ge/Phantom/HLZ", value = 15, unit = "cm")
+get_topas_parameter(edited, "Ge/Phantom/HLZ")
+# The original simulation still contains its original value.
+get_topas_parameter(sim, "Ge/Phantom/HLZ")
+}
+}

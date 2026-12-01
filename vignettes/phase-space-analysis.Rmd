@@ -1,0 +1,227 @@
+---
+title: "Phase-space analysis: names, selections and spectra"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Phase-space analysis: names, selections and spectra}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(eval = FALSE, collapse = TRUE, comment = "#>")
+```
+
+Run the recipes manually using real output from the standard
+`PhaseSpace/WriteASCII.txt` example. Code is displayed without execution when
+the vignette is built. No private beamline or treatment-plan cases are used.
+
+## Read a phase space
+
+```{r import}
+library(ROpenTOPAS)
+output_dir <- Sys.getenv("OPENTOPAS_OUTPUT_DIR")
+stopifnot(nzchar(output_dir))
+header <- file.path(output_dir, "ASCIIOutput.header")
+ps <- read_topas_scorer(header, clean_names = TRUE)
+print(ps)
+names(ps$data)
+attr(ps$data, "topas_columns")
+```
+
+Both `.header` and `.phsp` files must exist with the same basename. The reader
+supports ASCII, not TOPAS Binary or Limited phase-space formats. `nrows` can
+limit a read for exploration, but then the imported table is only part of the
+file and its header does not become a new partial-file history count.
+
+By default the original header labels, including spaces and units, are retained.
+With `clean_names = TRUE`, the column metadata still maps original labels to
+the actual data.table names. This local tutorial helper uses that mapping:
+
+```{r column-helper}
+phsp_column <- function(scorer, header_label, required = TRUE) {
+  map <- attr(scorer$data, "topas_columns")
+  column <- map$name[match(header_label, map$header_name)]
+  if (length(column) != 1L || is.na(column) || !column %in% names(scorer$data)) {
+    if (required) stop("Missing scored column: ", header_label)
+    return(NULL)
+  }
+  column
+}
+pdg_col <- phsp_column(ps, "Particle Type (in PDG Format)")
+energy_col <- phsp_column(ps, "Energy [MeV]")
+weight_col <- phsp_column(ps, "Weight", required = FALSE)
+```
+
+If a needed column was never scored, renaming columns cannot reconstruct it.
+Check the `.header` and the input scorer settings.
+
+## Add readable names
+
+```{r names}
+named_ps <- add_topas_particle_names(ps)
+unique(named_ps$data$particle_name)
+```
+
+The default built-in dictionary requires no Python. Unknown codes become
+`PDG <code>`; missing codes stay missing. Scikit-HEP provides a broader optional
+lookup through `pdg_to_name()`, requiring reticulate and Python's `particle`
+package. Neither dependency is installed automatically.
+
+```{r optional-lookup}
+# Use this alternative only after configuring the optional Python environment:
+# named_ps <- add_topas_particle_names(ps, lookup = "scikit_hep")
+```
+
+By default the helper copies the data.table. For very large phase spaces,
+reference mode deliberately changes the original table and all its aliases:
+
+```{r reference-mode}
+ps_inplace <- read_topas_scorer(header, clean_names = TRUE)
+add_topas_particle_names(ps_inplace, by_reference = TRUE)
+# No assignment is needed: ps_inplace$data now has particle_name.
+```
+
+Use `overwrite = TRUE` to replace an existing derived label column. Keep `ps`
+unmodified if you need a native PHSP round trip; save `named_ps` as RDS.
+
+## Plot a scorer or calculate a spectrum
+
+```{r plot}
+plot(named_ps, log_bins = TRUE)
+```
+
+`plot(scorer)` identifies the energy, PDG and weight columns using metadata.
+The lower-level `particle_spectra()` accepts a data.table and returns tables,
+bin definitions and a plot. For cleaned columns, pass their actual names:
+
+```{r spectrum}
+result <- particle_spectra(
+  named_ps$data,
+  energy_col = energy_col, particle_col = pdg_col,
+  weight_col = weight_col, particle_name_col = "particle_name",
+  log_bins = TRUE
+)
+result$plot
+head(result$spectra)
+result$totals
+result$binning
+result$breaks
+```
+
+These recipes use the scored kinetic energy in MeV; setting `energy_unit`
+changes the label, not the numerical values. `count` is the number of records
+in a bin, `sum_weight` is their weight sum, and `spectrum` divides the latter
+by the **linear** energy-bin width, including for logarithmically spaced bins.
+
+With `normalize = TRUE`, each species is scaled to unit area over the retained
+energy bins. This compares shapes; it does not normalize per incident history.
+With the default `normalize = FALSE`, records with positive finite weights
+contribute to the weighted differential spectrum. If no weight column exists,
+pass `weight_col = NULL` to explicitly use unit weights.
+
+## Select particles or a spatial region
+
+Use codes for reproducible selection across naming backends. Here protons
+and neutrons are requested, but the standard output may not contain both.
+
+```{r select}
+keep <- named_ps$data[[pdg_col]] %in% c(2212, 2112)
+selected <- named_ps
+selected$data <- named_ps$data[which(keep)]
+if (nrow(selected$data)) plot(selected, log_bins = TRUE)
+```
+
+Filtering a scorer object retains the interface expected by `plot()`.
+Calling `plot(scorer$data)` instead invokes table plotting. When original
+TOPAS column names were retained, this concise direct-table form also works:
+
+```{r concise}
+raw_named <- add_topas_particle_names(read_topas_scorer(header))
+protons <- raw_named$data[which(raw_named$data$particle_name == "Proton")]
+if (nrow(protons)) particle_spectra(protons)$plot
+```
+
+For a spatial cut, first locate the scored position columns and check their
+units and frame. For example, a 10 mm half-width corresponds to 1 cm:
+
+```{r spatial-cut}
+x_col <- phsp_column(named_ps, "Position X [cm]")
+y_col <- phsp_column(named_ps, "Position Y [cm]")
+inside <- abs(named_ps$data[[x_col]]) <= 1 & abs(named_ps$data[[y_col]]) <= 1
+central <- named_ps
+central$data <- named_ps$data[which(inside)]
+if (nrow(central$data)) plot(central)
+```
+
+A square selection is not a detector response model. Choose the real sample
+area, frame and position for your analysis. Counts of plane crossings are
+not automatically angle-corrected fluence or dose.
+
+## Primary versus secondary protons
+
+ParentID zero identifies a source primary; positive ParentID identifies a
+secondary track. A primary can scatter or lose energy and retain ParentID zero.
+The standard WriteASCII output may not include ParentID. The following recipe
+reports that absence rather than inferring ancestry from energy or row order:
+
+```{r ancestry}
+map <- attr(named_ps$data, "topas_columns")
+tokens <- tolower(gsub("[^[:alnum:]]", "", map$header_name))
+parent_col <- map$name[which(tokens == "parentid")]
+if (length(parent_col) == 1L) {
+  is_proton <- named_ps$data[[pdg_col]] == 2212
+  primary <- named_ps
+  primary$data <- named_ps$data[which(is_proton & named_ps$data[[parent_col]] == 0)]
+  secondary <- named_ps
+  secondary$data <- named_ps$data[which(is_proton & named_ps$data[[parent_col]] > 0)]
+  if (nrow(primary$data)) plot(primary)
+  if (nrow(secondary$data)) plot(secondary)
+} else {
+  message("ParentID was not scored; add IncludeParentID and rerun if needed.")
+}
+```
+
+For an actual scorer named `PhaseSpaceAtVacFilm`, the corresponding TOPAS input
+setting is `b:Sc/PhaseSpaceAtVacFilm/IncludeParentID = "True"`. Creator-process,
+vertex and run/event/track identifiers can provide further provenance when
+included. Matching a parent requires the same RunID and EventID; the parent
+may never have crossed this scoring plane, so the file may not contain it.
+
+## Histories and bookkeeping
+
+Empty-history records can use negative weights. The reader preserves them;
+`particle_spectra()` excludes nonpositive weights and, for log bins, zero
+energies. Do not treat bookkeeping rows as physical particles.
+
+The number of phase-space rows is not the number of simulated histories:
+one history can produce several crossings or none. Header counts remain text
+in `attr(ps$data, "topas_header")`. Establish the relevant original-history
+count and its run/layer scope before normalizing spectra per primary.
+
+For a known count `N_primary`, an already calculated non-unit-normalized
+spectrum can be displayed per primary without changing the original records:
+
+```{r per-primary}
+N_primary <- 100000  # Replace with the actual count for this dataset/scope.
+table <- data.table::copy(result$spectra)
+table$per_primary <- table$spectrum / N_primary
+ggplot2::ggplot(table, ggplot2::aes(energy_mid, per_primary, colour = label)) +
+  ggplot2::geom_line() +
+  ggplot2::labs(x = "Kinetic energy [MeV]", y = "Weighted crossings / primary / MeV")
+```
+
+This assumes `result` used `normalize = FALSE` and compatible statistical
+weights. Different source-layer weights require layer-aware normalization.
+
+## Save the analysis object
+
+```{r cache}
+cache <- tempfile(fileext = ".rds")
+write_topas_scorer(named_ps, cache)
+restored <- read_topas_scorer(cache)
+```
+
+See the official [phase-space scorer documentation](https://opentopas.readthedocs.io/en/latest/parameters/scoring/phasespace.html)
+for the meaning of recorded fields and empty-history options, and
+[scorer filtering](https://opentopas.readthedocs.io/en/latest/parameters/scoring/filter.html)
+for generation filters that can be applied before writing output.

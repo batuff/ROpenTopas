@@ -11,3 +11,11 @@
 #' @importFrom stats setNames
 #' @importFrom utils head tail
 NULL
+
+#' Tutorials and Worked Examples for ROpenTOPAS
+#' @name ROpenTOPAS-tutorials
+#' @description A learning path through simulation inputs, scorers and graphics.
+#' @details Use browseVignettes("ROpenTOPAS") after installing built vignettes.
+#'   The source vignettes provide manual recipes and never launch transport
+#'   during rendering. See the README for build and example-path instructions.
+NULL

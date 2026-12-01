@@ -21,3 +21,18 @@ Numeric doubles infer u, integers infer i, logicals infer b, and strings
   infer s. Supplying unit infers d; vectors infer the corresponding v type.
   Set type explicitly when required. Raw expressions are never executed as R.
 }
+\seealso{
+\link{ROpenTOPAS-tutorials}; \link{read_topas_simulation}, \link{get_topas_parameter}.
+  See \code{vignette("simulation-workflows", package = "ROpenTOPAS")} for a worked tutorial.
+}
+\examples{
+\dontrun{
+examples_dir <- Sys.getenv("OPENTOPAS_EXAMPLES_DIR")
+sim <- read_topas_simulation(
+  file.path(examples_dir, "Scoring", "DepthDose.txt"), include_base = "file"
+)
+copy <- create_topas_simulation(sim)
+edited <- set_topas_parameter(copy, "Ge/Phantom/HLZ", value = 15, unit = "cm")
+get_topas_parameter(edited, "Ge/Phantom/HLZ")
+}
+}

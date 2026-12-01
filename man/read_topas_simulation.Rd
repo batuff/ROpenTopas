@@ -58,13 +58,19 @@ Comments begin with # outside quotes. Blank lines are ignored. Un-commented
 continuation lines are appended to the preceding statement; a terminal
 backslash is also accepted as a continuation marker.
 }
+\seealso{
+\link{ROpenTOPAS-tutorials}; \link{read_topas_simulation}, \link{get_topas_parameter}.
+  See \code{vignette("simulation-workflows", package = "ROpenTOPAS")} for a worked tutorial.
+}
 \examples{
 \dontrun{
-sim <- read_topas_simulation("Main.txt")
-sim$geometries
+examples_dir <- Sys.getenv("OPENTOPAS_EXAMPLES_DIR")
+sim <- read_topas_simulation(
+  file.path(examples_dir, "Scoring", "DepthDose.txt"), include_base = "file"
+)
+print(sim)
+sim$includes
 sim$issues
-get_topas_parameter(sim, "So/Beam/NumberOfHistoriesInRun")
-topas_wide(sim$geometries)
-saveRDS(sim, "simulation.rds")
+head(sim$parameters)
 }
 }

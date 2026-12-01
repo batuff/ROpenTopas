@@ -1,6 +1,6 @@
 # Compatibility record
 
-Date: 2026-11-29
+Date: 2026-12-01
 
 Package organization: simulations, scorers, graphical output.
 
@@ -66,3 +66,17 @@ case files or surrogate output fixtures are bundled.
 
 A skipped external-data check is not a passed integration test. This is a
 reviewable development package pending runtime verification.
+
+## Documentation release 0.3.1
+
+The documentation update adds five R Markdown vignettes, two installed tutorial
+scripts, an index topic, examples for every export and function cross-references.
+Executable algorithm tokens, namespace exports, and the integration-test suite
+are unchanged from the available 0.3.0 source plus particle-name patches.
+
+All 53 R vignette chunks and both scripts passed static string/delimiter checks.
+Help-page links, brace structure and usage line widths were checked statically.
+The separate standalone HTML preview was rendered with Pandoc; no R chunks were
+executed. An R/knitr vignette build and R CMD check remain pending because an
+R interpreter is unavailable here. The vignette recipes use eval = FALSE so
+building documentation never launches transport or needs generated outputs.

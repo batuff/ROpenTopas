@@ -49,14 +49,18 @@
 #'   a list describing provenance, conventions, and limitations.
 #'   parameters$value is a list column. Unresolved entries contain NULL.
 #'
+#' @seealso \link{ROpenTOPAS-tutorials}; \link{read_topas_simulation}, \link{get_topas_parameter}.
+#'   See \code{vignette("simulation-workflows", package = "ROpenTOPAS")} for a worked tutorial.
 #' @examples
 #' \dontrun{
-#' sim <- read_topas_simulation("Main.txt")
-#' sim$geometries
+#' examples_dir <- Sys.getenv("OPENTOPAS_EXAMPLES_DIR")
+#' sim <- read_topas_simulation(
+#'   file.path(examples_dir, "Scoring", "DepthDose.txt"), include_base = "file"
+#' )
+#' print(sim)
+#' sim$includes
 #' sim$issues
-#' get_topas_parameter(sim, "So/Beam/NumberOfHistoriesInRun")
-#' topas_wide(sim$geometries)
-#' saveRDS(sim, "simulation.rds")
+#' head(sim$parameters)
 #' }
 #' @export
 read_topas_simulation <- function(file, working_directory = dirname(file),
@@ -473,6 +477,17 @@ read_topas_simulation <- function(file, working_directory = dirname(file),
 #' @param values "display" for typed text with units, or "raw" for expressions.
 #' @return One row per category/prefix/entity, with properties as columns.
 #'   This is a display table; use the master list column for typed values.
+#' @seealso \link{ROpenTOPAS-tutorials}; \link{read_topas_simulation}, \link{get_topas_parameter}.
+#'   See \code{vignette("simulation-workflows", package = "ROpenTOPAS")} for a worked tutorial.
+#' @examples
+#' \dontrun{
+#' examples_dir <- Sys.getenv("OPENTOPAS_EXAMPLES_DIR")
+#' sim <- read_topas_simulation(
+#'   file.path(examples_dir, "Scoring", "DepthDose.txt"), include_base = "file"
+#' )
+#' topas_wide(sim$geometries)
+#' topas_wide(sim$sources, values = "raw")
+#' }
 #' @export
 topas_wide <- function(parameters, values = c("display", "raw")) {
   values <- match.arg(values)
@@ -486,6 +501,12 @@ topas_wide <- function(parameters, values = c("display", "raw")) {
 #' Concise independently written descriptions linked to official documentation.
 #' Extension and unlisted parameters remain available without invented meanings.
 #' @return A data.table of prefix/property regular expressions and descriptions.
+#' @seealso \link{ROpenTOPAS-tutorials}; \link{read_topas_simulation}, \link{get_topas_parameter}.
+#'   See \code{vignette("simulation-workflows", package = "ROpenTOPAS")} for a worked tutorial.
+#' @examples
+#' dictionary <- topas_parameter_dictionary()
+#' head(dictionary)
+#' names(dictionary)
 #' @export
 topas_parameter_dictionary <- function() {
   base <- "https://opentopas.readthedocs.io/en/latest/"
@@ -556,6 +577,11 @@ topas_parameter_dictionary <- function() {
 
 #' Documentation Used to Design the Input Inventory
 #' @return A data.table of official documentation and example URLs.
+#' @seealso \link{ROpenTOPAS-tutorials}; \link{read_topas_simulation}, \link{get_topas_parameter}.
+#'   See \code{vignette("simulation-workflows", package = "ROpenTOPAS")} for a worked tutorial.
+#' @examples
+#' references <- topas_input_references()
+#' references
 #' @export
 topas_input_references <- function() {
   base <- "https://opentopas.readthedocs.io/en/latest/"

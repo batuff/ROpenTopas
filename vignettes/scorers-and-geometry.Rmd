@@ -1,0 +1,163 @@
+---
+title: "Scorers, output files and geometry"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Scorers, output files and geometry}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(eval = FALSE, collapse = TRUE, comment = "#>")
+```
+
+These manual recipes use the standard `Scoring/DepthDose.txt` example and its
+generated `DoseAtPhantom.csv`. Rendering the guide does not read external files
+or launch transport.
+
+## Definitions and results are different
+
+```{r definitions}
+library(ROpenTOPAS)
+examples_dir <- Sys.getenv("OPENTOPAS_EXAMPLES_DIR")
+output_dir <- Sys.getenv("OPENTOPAS_OUTPUT_DIR")
+stopifnot(nzchar(examples_dir))
+sim <- read_topas_simulation(
+  file.path(examples_dir, "Scoring", "DepthDose.txt"), include_base = "file"
+)
+scorers <- get_topas_scorers(sim)
+names(scorers)
+definition <- scorers[["DoseAtPhantom"]]
+definition$definition
+is.null(definition$data)  # TRUE: only the declaration was extracted.
+```
+
+`get_topas_scorers()` returns a named list; use `[[name]]` for one scorer.
+`scorers[name]` is still a list. A scorer with `data = NULL` cannot be plotted.
+
+```{r results}
+stopifnot(nzchar(output_dir))
+dose <- get_topas_scorer(
+  sim, "DoseAtPhantom", read = TRUE, directory = output_dir
+)
+# Equivalent direct import when the output filename is known:
+dose <- read_topas_scorer(file.path(output_dir, "DoseAtPhantom.csv"))
+```
+
+Loading all declarations with `get_topas_scorers(sim, read = TRUE, ...)` also
+tries to load every requested output. Use `names = c(...)` to restrict the list,
+or load one scorer at a time when some outputs do not exist yet. Run suffixes
+from OpenTOPAS's `Increment` setting are not guessed; select a concrete output
+file with `read_topas_scorer()` when necessary.
+
+## Inspect Cartesian reports and bins
+
+```{r maps}
+head(dose$data)
+attr(dose$data, "topas_grid")
+attr(dose$data, "topas_column_map")
+attr(dose$data, "topas_bin_map")
+attr(dose$data, "topas_quantity")
+```
+
+In wide layout, one row represents a spatial voxel and report/energy/time
+combinations have separate columns. In long layout, each spatial/extra-bin
+combination has a row, with report statistics in separate columns.
+
+```{r long}
+dose_long <- read_topas_scorer(
+  file.path(output_dir, "DoseAtPhantom.csv"), layout = "long"
+)
+head(dose_long$data)
+```
+
+`format` selects the file codec; `layout` selects a CSV table representation.
+They are independent. Header units and reported statistics are preserved;
+CSV import does not divide scores by energy/time bin widths.
+
+## Profiles, slices and energy-binned output
+
+```{r profile}
+library(ggplot2)
+reports <- unique(attr(dose$data, "topas_column_map")$report)
+reports
+p <- plot(dose, type = "profile", axis = "z", report = reports[[1L]])
+p + labs(title = "DepthDose example: component-local profile")
+```
+
+The x-axis uses the component's local coordinates. For a centered box,
+entrance depth is obtained by adding its half-length in the plot's length
+units. Check placement and orientation before interpreting that as laboratory
+depth; the standard DepthDose example also has a rotated phantom.
+
+The following recipes require a scorer that actually has the indicated grid
+dimensions or energy bins. They are not properties assumed for DepthDose:
+
+```{r other-grids}
+# For a real 3D Cartesian scorer:
+# plot(grid_scorer, type = "slice", axis = "z", at = list(iz = 10))
+# plot(grid_scorer, type = "profile", axis = "z", at = list(ix = 0, iy = 0))
+
+# For a spatially resolved energy-binned scorer, select a voxel first:
+# plot(energy_scorer, type = "spectrum", at = list(ix = 0, iy = 0, iz = 0))
+```
+
+Indices `ix`, `iy`, `iz` are zero-based. Select remaining energy/time bins with
+`at` when needed. The plotter does not silently sum or average spatial cells.
+Unbounded extra bins do not have finite energy midpoints for a spectrum plot.
+
+## Native files and RDS caches
+
+```{r exports}
+scratch <- tempfile("scorer-export-")
+dir.create(scratch)
+write_topas_scorer(dose, file.path(scratch, "dose-copy.csv"))
+write_topas_scorer(dose, file.path(scratch, "dose-cache.rds"))
+restored <- read_topas_scorer(file.path(scratch, "dose-cache.rds"))
+```
+
+Native CSV writing requires the complete original spatial/bin/report layout.
+Filtered/reduced data should use an RDS cache. RDS retains the entire scorer,
+including metadata; it is an R format, not a TOPAS interchange file.
+
+ASCII PHSP export similarly preserves the original column order and requires
+consistent header counts. Adding derived columns, filtering tracks, or taking
+a partial read is not a drop-in replacement for the original native file.
+Keep the raw import for native round trips and save enriched analysis objects
+as RDS. `overwrite = TRUE` is required to replace existing destinations.
+
+## Reconstruct simulation geometry
+
+```{r geometry}
+plot(sim, components = "Phantom", show_sources = FALSE)
+view <- plot_topas_simulation(
+  sim, components = "Phantom", show_sources = FALSE, details = TRUE
+)
+view$plot
+view$issues
+view$assumptions
+names(view$meshes)
+view$transforms
+```
+
+The renderer returns a plotly widget by default. `details = TRUE` returns
+the widget plus components, source markers, meshes, transforms, issues and
+assumptions. Plot styling can use `opacity`, `background`, `colour_by`,
+`resolution`, and `show_world`; consult `?plot_topas_simulation`.
+
+This is a static reconstruction of supported primitive shapes and placements.
+It is not a Geant4 overlap checker or an automatic DICOM/CAD renderer. A missing
+component may be unsupported, unresolved, or hidden by selection settings;
+inspect the issues before interpreting its absence as empty physical space.
+
+## Coordinate conventions
+
+Cartesian scorer plots use component-local coordinates. CSV import can apply
+explicit translations/rotations and parent placements, but does not infer a
+full patient hierarchy from an input file. Geometry meshes include their
+reconstructed world transforms. Phase-space coordinates follow the scorer's
+TOPAS configuration and header; do not assume they are patient/CT coordinates.
+
+`make_world_to_ct()` retains a specific gantry/couch and fixed patient rotation
+convention. It is not a general DICOM orientation transform. Keep the original
+coordinate frame and units with derived analysis products.

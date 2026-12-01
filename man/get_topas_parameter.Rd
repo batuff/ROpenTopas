@@ -15,3 +15,18 @@ get_topas_parameter(simulation, name, raw = FALSE, default)
 \value{
 The typed value or raw expression.
 }
+\seealso{
+\link{ROpenTOPAS-tutorials}; \link{read_topas_simulation}, \link{get_topas_parameter}.
+  See \code{vignette("simulation-workflows", package = "ROpenTOPAS")} for a worked tutorial.
+}
+\examples{
+\dontrun{
+examples_dir <- Sys.getenv("OPENTOPAS_EXAMPLES_DIR")
+sim <- read_topas_simulation(
+  file.path(examples_dir, "Scoring", "DepthDose.txt"), include_base = "file"
+)
+get_topas_parameter(sim, "Ge/Phantom/HLZ")
+get_topas_parameter(sim, "Ge/Phantom/HLZ", raw = TRUE)
+get_topas_parameter(sim, "Ge/Optional/Type", default = NULL)
+}
+}

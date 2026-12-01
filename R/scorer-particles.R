@@ -8,6 +8,12 @@
 #' @details Modifies DT by reference. Use data.table::copy() first to retain an
 #'   unmodified table. Nuclear codes are decoded as abs(PDG) modulo their
 #'   mass-number field; this helper does not validate a nuclear database.
+#' @seealso \link{ROpenTOPAS-tutorials}; \link{read_topas_scorer}, \link{plot_topas_scorer}.
+#'   See \code{vignette("phase-space-analysis", package = "ROpenTOPAS")} for a worked tutorial.
+#' @examples
+#' particles <- data.table::data.table(PDG = c(2212, 2112, 22, 1000060120))
+#' add_A(particles)
+#' particles
 #' @export
 add_A <- function(DT, other_A = 0L) {
   stopifnot(data.table::is.data.table(DT), "PDG" %in% names(DT))
@@ -36,6 +42,10 @@ add_A <- function(DT, other_A = 0L) {
 #' A small convenience lookup preserved from the original scripts.
 #' @format A named character vector. Names are PDG codes and values are labels.
 #' @usage pdg_to_particle
+#' @seealso \link{ROpenTOPAS-tutorials}; \link{read_topas_scorer}, \link{plot_topas_scorer}.
+#'   See \code{vignette("phase-space-analysis", package = "ROpenTOPAS")} for a worked tutorial.
+#' @examples
+#' unname(pdg_to_particle[c("2212", "2112", "22", "1000060120")])
 #' @export
 #' @details This is not a complete particle database. Unknown names return NA
 #'   when indexed. Use pdg_to_name() for the optional Scikit-HEP lookup.

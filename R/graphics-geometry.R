@@ -44,13 +44,20 @@
 #'   sources (source-frame markers), issues, assumptions, meshes (local and
 #'   World coordinates plus triangle indices), and transforms (4x4 matrices).
 #'
+#' @seealso \link{ROpenTOPAS-tutorials}; \link{plot_topas_simulation}, \link{read_topas_scorer}.
+#'   See \code{vignette("scorers-and-geometry", package = "ROpenTOPAS")} for a worked tutorial.
 #' @examples
 #' \dontrun{
-#' sim <- read_topas_simulation("Main.txt")
-#' view <- plot_topas_simulation(sim, details = TRUE)
-#' view$plot
+#' examples_dir <- Sys.getenv("OPENTOPAS_EXAMPLES_DIR")
+#' sim <- read_topas_simulation(
+#'   file.path(examples_dir, "Scoring", "DepthDose.txt"), include_base = "file"
+#' )
+#' plot_topas_simulation(sim, components = "Phantom", show_sources = FALSE)
+#' view <- plot_topas_simulation(sim, components = "Phantom", show_sources = FALSE,
+#'                               details = TRUE)
 #' view$issues
-#' htmlwidgets::saveWidget(view$plot, "geometry.html", selfcontained = TRUE)
+#' view$assumptions
+#' names(view$meshes)
 #' }
 #' @export
 plot_topas_simulation <- function(simulation, components = NULL, coordinate_unit = "mm",

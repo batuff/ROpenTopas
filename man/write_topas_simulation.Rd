@@ -20,3 +20,19 @@ Writes a normalized, flat snapshot of effective declarations, preserving
   InheritedValue and self-inheritance expressions are rejected. External data
   paths are unchanged; retain the original working directory when running.
 }
+\seealso{
+\link{ROpenTOPAS-tutorials}; \link{read_topas_simulation}, \link{get_topas_parameter}.
+  See \code{vignette("simulation-workflows", package = "ROpenTOPAS")} for a worked tutorial.
+}
+\examples{
+\dontrun{
+examples_dir <- Sys.getenv("OPENTOPAS_EXAMPLES_DIR")
+sim <- read_topas_simulation(
+  file.path(examples_dir, "Scoring", "DepthDose.txt"), include_base = "file"
+)
+path <- tempfile(fileext = ".txt")
+write_topas_simulation(sim, path)
+restored <- read_topas_simulation(path)
+print(restored)
+}
+}

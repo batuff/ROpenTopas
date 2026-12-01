@@ -65,3 +65,22 @@ weight of one, are compatible with either definition.
 Facets are ordered by decreasing total unweighted record count across
 datasets. The plotting threshold does not remove returned data.
 }
+\seealso{
+\link{ROpenTOPAS-tutorials}; \link{read_topas_scorer}, \link{plot_topas_scorer}.
+  See \code{vignette("phase-space-analysis", package = "ROpenTOPAS")} for a worked tutorial.
+}
+\examples{
+\dontrun{
+output_dir <- Sys.getenv("OPENTOPAS_OUTPUT_DIR")
+ps <- read_topas_scorer(file.path(output_dir, "ASCIIOutput.header"))
+ps_other <- read_topas_scorer("/path/to/second-standard-run/ASCIIOutput.header")
+results <- list(Run_A = particle_spectra(ps$data),
+                Run_B = particle_spectra(ps_other$data))
+comparison <- compare_particle_spectra(results, normalize = FALSE,
+                                      facet_ncol = 1, log_energy = FALSE,
+                                      y_transform = "pseudo_log")
+comparison$plot
+# particles = c(2212, 2112) selects proton/neutron facets when present.
+# normalize = TRUE compares unit-area shapes, not yields per primary.
+}
+}

@@ -10,3 +10,12 @@ topas_parameter_dictionary()
 \value{
 A data.table of prefix/property regular expressions and descriptions.
 }
+\seealso{
+\link{ROpenTOPAS-tutorials}; \link{read_topas_simulation}, \link{get_topas_parameter}.
+  See \code{vignette("simulation-workflows", package = "ROpenTOPAS")} for a worked tutorial.
+}
+\examples{
+dictionary <- topas_parameter_dictionary()
+head(dictionary)
+names(dictionary)
+}

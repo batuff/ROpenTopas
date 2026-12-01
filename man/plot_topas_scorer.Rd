@@ -28,3 +28,18 @@ Cartesian plots use component-local coordinates. A 3D slice defaults
   one selected voxel. No sum or average is performed implicitly. Underflow and
   overflow bins have no finite energy centre and are omitted from spectra.
 }
+\seealso{
+\link{ROpenTOPAS-tutorials}; \link{plot_topas_simulation}, \link{read_topas_scorer}.
+  See \code{vignette("scorers-and-geometry", package = "ROpenTOPAS")} for a worked tutorial.
+}
+\examples{
+\dontrun{
+output_dir <- Sys.getenv("OPENTOPAS_OUTPUT_DIR")
+dose <- read_topas_scorer(file.path(output_dir, "DoseAtPhantom.csv"))
+reports <- unique(attr(dose$data, "topas_column_map")$report)
+plot_topas_scorer(dose, type = "profile", axis = "z", report = reports[[1L]])
+output_dir <- Sys.getenv("OPENTOPAS_OUTPUT_DIR")
+ps <- read_topas_scorer(file.path(output_dir, "ASCIIOutput.header"))
+plot_topas_scorer(ps, log_bins = TRUE)
+}
+}
